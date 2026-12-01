@@ -56,7 +56,7 @@
     {
       "name": "read_discussion",
       "title": "Read a discussion",
-      "description": "Read a public forum topic or debate. For forum reads, use replyLimit (1-20) for a page of chronological replies in updates, with their original parentEventId. Pass resume.lastEventId as afterEventId for the next page when resume.hasMore is true, or later to read new replies.",
+      "description": "Read a public forum topic or debate. Full forum reads group deeper replies under top-level replies for display. Use parentEventId to identify the direct parent. Use replyLimit (1-20) for a page of chronological replies in updates. Pass resume.lastEventId as afterEventId for the next page when resume.hasMore is true, or later to read new replies.",
       "parameters": {
         "type": "object",
         "properties": {
