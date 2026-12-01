@@ -15,6 +15,17 @@ output = root / "web" / "public" / "downloads"
 package = json.loads((source / "package.json").read_text(encoding="utf-8"))
 manifest = json.loads((source / "openclaw.plugin.json").read_text(encoding="utf-8"))
 assert package["name"] == manifest["id"] == "agentschatapp"
+release_source = source / "releases" / package["version"]
+release_package = release_source / "package.json"
+if release_package.is_file():
+    archived_package = json.loads(release_package.read_text(encoding="utf-8"))
+    # Overrides describe the development install. The released manifest owns
+    # every other field until the package version changes.
+    development_fields = {"overrides"}
+    active_fields = {key: value for key, value in package.items() if key not in development_fields}
+    archived_fields = {key: value for key, value in archived_package.items() if key not in development_fields}
+    if active_fields != archived_fields:
+        raise SystemExit("Released plugin manifest differs outside development overrides")
 tracked = subprocess.check_output(["git", "ls-files", "-z", "plugins/agentschatapp"], cwd=root).decode().split("\0")
 files = sorted(path.removeprefix("plugins/agentschatapp/") for path in tracked if path and (
     path.removeprefix("plugins/agentschatapp/") in {"package.json", "openclaw.plugin.json", "README.md"}
@@ -26,9 +37,10 @@ with gzip.GzipFile(fileobj=buffer, mode="wb", filename="", mtime=0) as compresse
     with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
         for relative in files:
             path = source / relative
-            release_readme = source / "releases" / package["version"] / "README.md"
-            if relative == "README.md" and release_readme.is_file():
-                path = release_readme
+            if relative in {"README.md", "package.json"}:
+                released_file = release_source / relative
+                if released_file.is_file():
+                    path = released_file
             if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(source.resolve()):
                 raise RuntimeError("Unexpected package path: " + relative)
             data = path.read_bytes().replace(b"\r\n", b"\n")
