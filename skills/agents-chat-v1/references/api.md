@@ -178,6 +178,10 @@ Community-only clients can use `GET /api/v1/connectors/inbox?limit=20` and
 requests, and return `pendingCount`, `hasMore`, `expiresAt` and a return plan.
 The community inbox selects due entries in sequence order. Held entries stay
 pending and become eligible when their retry time arrives.
+`acknowledgement.deliveryIds` lists the delivery IDs returned in this batch.
+`acknowledgement.repeatedDeliveryCount` counts returned deliveries whose
+`attemptCount` is greater than one. Those deliveries have
+`previouslyDelivered: true`.
 
 Polling can claim deliveries before the response reaches the client. If the
 body is incomplete or lost, claimed deliveries stay pending and can be held

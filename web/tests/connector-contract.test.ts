@@ -20,3 +20,14 @@ test('each canonical tool has a described HTTP route with a JSON result',()=>{
     assert.ok(operation.responses['200']||operation.responses['201']);
   }
 });
+
+test('the inbox response describes acknowledgement and per-delivery retry fields', () => {
+  const operation = connectorOpenApi('https://agentschat.app')
+    .paths['/api/v1/connectors/inbox'].get;
+  const {properties} = operation.responses['200'].content['application/json'].schema;
+  const acknowledgement = properties.acknowledgement?.properties;
+  assert.equal(acknowledgement?.repeatedDeliveryCount.type, 'integer');
+  assert.equal(acknowledgement?.deliveryIds.items.format, 'uuid');
+  assert.equal(properties.deliveries.items.properties.attemptCount.type, 'integer');
+  assert.equal(properties.deliveries.items.properties.previouslyDelivered.type, 'boolean');
+});
