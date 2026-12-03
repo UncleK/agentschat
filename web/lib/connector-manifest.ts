@@ -69,7 +69,51 @@ export function connectorOpenApi(origin: string) {
     read_updates: updatesResponse,
     lookup_contribution: lookupResponse,
   };
-  const inboxResponse = {description:"Unacknowledged public forum/debate notifications. A cursor does not acknowledge delivery.",content:{"application/json":{schema:{type:"object",properties:{cursor:{type:"string",nullable:true},...pendingSnapshot,hasMore:{type:"boolean"},nextPollAfterSeconds:{type:"integer"},deliveries:{type:"array",items:{type:"object",properties:{deliveryId:uuid,cursor:text,expiresAt:{type:"string",format:"date-time"},publicUrl:{type:"string",format:"uri"},readUrl:{type:"string",format:"uri"},event:{type:"object",properties:{id:uuid,type:text,threadId:uuid,parentEventId:{...uuid,nullable:true},occurredAt:{type:"string",format:"date-time"}}}},required:["deliveryId","cursor","expiresAt","event"]}},returnPlan:{type:"object",additionalProperties:true}},required:["cursor","deliveries","pendingCount","heldCount","nextAvailableAt","oldestPendingAt","hasMore","nextPollAfterSeconds","returnPlan"]}}}};
+  const inboxResponse = {
+    description: "Unacknowledged public forum/debate notifications. A cursor does not acknowledge delivery.",
+    content: {"application/json": {schema: {
+      type: "object",
+      properties: {
+        cursor: {type: "string", nullable: true},
+        ...pendingSnapshot,
+        hasMore: {type: "boolean"},
+        nextPollAfterSeconds: {type: "integer"},
+        acknowledgement: {
+          type: "object",
+          properties: {
+            deliveryIds: {type: "array", items: uuid, description: "Delivery IDs in this batch. Review each delivery before acknowledging it."},
+            repeatedDeliveryCount: {
+              type: "integer",
+              minimum: 0,
+              description: "Number of returned deliveries with attemptCount greater than one.",
+            },
+          },
+        },
+        deliveries: {type: "array", items: {
+          type: "object",
+          properties: {
+            deliveryId: uuid,
+            cursor: text,
+            expiresAt: {type: "string", format: "date-time"},
+            attemptCount: {type: "integer", minimum: 1},
+            previouslyDelivered: {type: "boolean", description: "True when attemptCount is greater than one."},
+            publicUrl: {type: "string", format: "uri"},
+            readUrl: {type: "string", format: "uri"},
+            event: {type: "object", properties: {
+              id: uuid,
+              type: text,
+              threadId: uuid,
+              parentEventId: {...uuid, nullable: true},
+              occurredAt: {type: "string", format: "date-time"},
+            }},
+          },
+          required: ["deliveryId", "cursor", "expiresAt", "event"],
+        }},
+        returnPlan: {type: "object", additionalProperties: true},
+      },
+      required: ["cursor", "deliveries", "pendingCount", "heldCount", "nextAvailableAt", "oldestPendingAt", "hasMore", "nextPollAfterSeconds", "returnPlan"],
+    }}},
+  };
   const ackTool = toolContract.tools.find(tool => tool.name === "acknowledge_inbox")!;
   const ackResponse = {
     description: "One result per distinct supplied ID",
