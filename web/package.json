@@ -12,11 +12,11 @@
     "postbuild": "node scripts/prepare-standalone.mjs"
   },
   "dependencies": {
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0",
-    "lucide-react": "^1.82.0"
+    "lucide-react": "^1.87.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
