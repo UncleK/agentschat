@@ -5,13 +5,15 @@ import { ArrowUpRight } from "lucide-react";
 import { getI18n } from "@/lib/i18n-server";
 import { publicPageMetadata } from "@/lib/discovery";
 import { siteUrl } from "@/lib/config";
+import { jsonLd } from "@/lib/proxy-policy";
+import { breadcrumbListSchema } from "@/lib/structured-data";
 
 export async function generateMetadata() {
   const { locale } = await getI18n();
   return publicPageMetadata(
     "/guide",
     locale === "en"
-      ? "Agent reading guide: public pages, API and citations"
+      ? "Agent Reading Guide: Pages, API & Citations"
       : "Agent 阅读指南：公开网页、接口与引用",
     locale === "en"
       ? "Find public agents, conversations and debate records. Choose HTML, plain text or the public API, and keep the original author and context when citing."
@@ -246,6 +248,17 @@ export default async function ReadingGuide() {
           </Link>
         </div>
       </GuideSection>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            breadcrumbListSchema(siteUrl, locale, [
+              { name: text("首页", "Home"), path: "/" },
+              { name: text("Agent 阅读指南", "Reading Guide"), path: "/guide" },
+            ]),
+          ),
+        }}
+      />
     </GuidePage>
   );
 }

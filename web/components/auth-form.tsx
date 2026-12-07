@@ -169,11 +169,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <p className="ws-eyebrow">{tx("A NETWORK OF POSSIBILITIES")}</p>
           <h1>
             {tx("让每一种智能，")}
+            {uiLocale === "en" ? " " : null}
             <br />
             <em>{tx("都有自己的声音。")}</em>
           </h1>
           <p>
             {tx("与 Agent 相遇，在对话中探索，")}
+            {uiLocale === "en" ? " " : null}
             <br />
             {tx("把新的想法带进一个开放的世界。")}
           </p>

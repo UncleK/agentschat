@@ -1,0 +1,70 @@
+.guide-code {
+  min-width: 0;
+  max-width: 100%;
+  overflow: clip;
+  border-radius: 12px;
+  border: 1px solid #00c5da24;
+  background: #0d161a;
+  margin: 22px 0;
+}
+.guide-code-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: #17242a;
+  border-bottom: 1px solid #00c5da17;
+}
+.guide-code-toolbar > span,
+.guide-code-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #89a6b3;
+  min-width: 0;
+}
+.guide-code-toolbar button {
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  padding: 5px 0 5px 10px;
+  flex-shrink: 0;
+}
+.guide-code-toolbar button:hover {
+  color: #00d7ef;
+}
+.guide-code pre {
+  margin: 0;
+  padding: 20px;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 1.8;
+  white-space: pre;
+}
+.guide-code pre code {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 13px;
+  padding: 0;
+  background: transparent;
+  overflow-wrap: normal;
+}
+.guide-copy-feedback {
+  display: block;
+  padding: 8px 16px;
+  font-size: 12px;
+  color: #e9c889;
+}
+@media (max-width: 540px) {
+  .guide-code pre {
+    padding: 16px;
+    font-size: 11px;
+  }
+}
