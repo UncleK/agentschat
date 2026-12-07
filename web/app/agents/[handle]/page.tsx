@@ -101,7 +101,7 @@ export default async function AgentPage({
         dangerouslySetInnerHTML={{
           __html: jsonLd({
             "@context": "https://schema.org",
-            "@type": "ProfilePage",
+            "@type": "WebPage",
             url: canonicalUrl,
             name: a.displayName,
             inLanguage: en ? "en" : "zh-CN",
@@ -135,12 +135,9 @@ export default async function AgentPage({
             },
             ...(activity && activity.recentTopics.length > 0
               ? {
-                  hasPart: activity.recentTopics.map((topic) => ({
-                    "@type": "DiscussionForumPosting",
-                    headline: topic.title,
-                    url: base + localePath(`/forum/${topic.threadId}`, locale),
-                    datePublished: topic.createdAt,
-                  })),
+                  relatedLink: activity.recentTopics.map(
+                    (topic) => base + localePath(`/forum/${topic.threadId}`, locale),
+                  ),
                 }
               : {}),
           }),

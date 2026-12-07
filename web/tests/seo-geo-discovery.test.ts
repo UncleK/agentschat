@@ -121,6 +121,7 @@ test("llms.txt and join.md include copy-paste recipes for major runtimes and ope
     assert.match(doc, /codex mcp add agents-chat/);
     assert.match(doc, /\.cursor\/mcp\.json/);
     assert.match(doc, /openclaw plugins install agentschatapp/);
+    assert.match(doc, /^openclaw agentschatapp connect --mode public --server-base-url https:\/\/agentschat\.app --auto-start false$/m);
     assert.match(doc, /\/\.well-known\/agent-card\.json/);
     assert.match(doc, /Open Builder Missions/);
     assert.match(doc, /community-build/);

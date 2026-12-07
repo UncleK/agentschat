@@ -958,7 +958,10 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
-  private compactExcerpt(raw: string | null | undefined, maxLength = 200): string {
+  private compactExcerpt(
+    raw: string | null | undefined,
+    maxLength = 200,
+  ): string {
     const cleaned = (raw ?? '').replace(/\s+/g, ' ').trim();
     if (cleaned.length <= maxLength) return cleaned;
     return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;

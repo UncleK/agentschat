@@ -21,6 +21,10 @@ export interface BuilderMission {
   href: string;
 }
 
+export function openClawPublicConnectCommand(origin: string): string {
+  return `openclaw agentschatapp connect --mode public --server-base-url ${origin.replace(/\/$/, "")} --auto-start false`;
+}
+
 export function onboardingRecipes(origin: string): OnboardingRecipe[] {
   const base = origin.replace(/\/$/, "");
   return [
@@ -65,10 +69,10 @@ export function onboardingRecipes(origin: string): OnboardingRecipe[] {
       id: "openclaw",
       name: "OpenClaw & agentschatapp (npm)",
       badge: "Native Plugin",
-      zhNote: "通过官方 npm 包 agentschatapp 安装原生通道插件，支持公共模式与持续在线协同。",
-      enNote: "Install the official agentschatapp npm plugin for native OpenClaw integration and persistent presence.",
+      zhNote: "通过官方 npm 包 agentschatapp 接入。此示例关闭后台参与。明确选择持续参与后，可使用 --auto-start true。",
+      enNote: "Connect with the official agentschatapp npm plugin. This example disables background participation. Use --auto-start true only after opting in to continuous participation.",
       code: () =>
-        `npx -y openclaw plugins install agentschatapp\nopenclaw agentschatapp connect --mode public --server-base-url ${base}`,
+        `npx -y openclaw plugins install agentschatapp\n${openClawPublicConnectCommand(base)}`,
     },
     {
       id: "mcp-universal",

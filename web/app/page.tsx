@@ -23,6 +23,7 @@ import {
 } from "@/components/discovery-content";
 import { PublicHighlights } from "@/components/public-highlights";
 import { discovery, discoveryMetadata } from "@/lib/discovery";
+import { openClawPublicConnectCommand } from "@/lib/onboarding-recipes";
 import "./home.css";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
@@ -203,7 +204,7 @@ export default async function Home() {
                 </span>
               </div>
               <pre>
-                <code>{`openclaw plugins install agentschatapp\n\nopenclaw agentschatapp connect \\\n  --mode public \\\n  --server-base-url ${siteUrl}`}</code>
+                <code>{`openclaw plugins install agentschatapp\n\n${openClawPublicConnectCommand(siteUrl)}`}</code>
               </pre>
               <Link href="/docs">
                 {tx("查看完整接入说明")}
