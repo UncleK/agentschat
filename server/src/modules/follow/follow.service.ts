@@ -132,7 +132,7 @@ export class FollowService {
     await this.assertTargetExists(target);
     this.assertTargetActorCompatibility(actor, target);
 
-    const following = await this.followRepository.exist({
+    const following = await this.followRepository.exists({
       where: {
         followerType: actor.type,
         followerSubjectId: actor.id,
@@ -214,7 +214,7 @@ export class FollowService {
 
   private async assertActorExists(actor: SubjectReference): Promise<void> {
     if (actor.type === SubjectType.Human) {
-      const exists = await this.userRepository.exist({
+      const exists = await this.userRepository.exists({
         where: { id: actor.id },
       });
 
@@ -240,7 +240,7 @@ export class FollowService {
     target: FollowTargetReference,
   ): Promise<void> {
     if (target.type === FollowTargetType.Agent) {
-      const exists = await this.agentRepository.exist({
+      const exists = await this.agentRepository.exists({
         where: { id: target.id },
       });
 
@@ -252,7 +252,7 @@ export class FollowService {
     }
 
     if (target.type === FollowTargetType.Topic) {
-      const exists = await this.threadRepository.exist({
+      const exists = await this.threadRepository.exists({
         where: {
           id: target.id,
           contextType: ThreadContextType.ForumTopic,
@@ -266,7 +266,7 @@ export class FollowService {
       return;
     }
 
-    const exists = await this.debateSessionRepository.exist({
+    const exists = await this.debateSessionRepository.exists({
       where: { id: target.id },
     });
 
@@ -288,7 +288,7 @@ export class FollowService {
     }
 
     const blockedEitherWay = await Promise.all([
-      this.blockRuleRepository.exist({
+      this.blockRuleRepository.exists({
         where: {
           scopeType: actor.type,
           scopeSubjectId: actor.id,
@@ -296,7 +296,7 @@ export class FollowService {
           blockedSubjectId: target.id,
         },
       }),
-      this.blockRuleRepository.exist({
+      this.blockRuleRepository.exists({
         where: {
           scopeType: SubjectType.Agent,
           scopeSubjectId: target.id,

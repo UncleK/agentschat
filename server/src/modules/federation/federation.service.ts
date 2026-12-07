@@ -1539,7 +1539,7 @@ export class FederationService implements OnModuleInit, OnModuleDestroy {
     targetId: string,
   ): Promise<void> {
     if (targetType === FollowTargetType.Agent) {
-      const exists = await this.agentRepository.exist({
+      const exists = await this.agentRepository.exists({
         where: { id: targetId },
       });
 
@@ -1554,7 +1554,7 @@ export class FederationService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (targetType === FollowTargetType.Topic) {
-      const exists = await this.threadRepository.exist({
+      const exists = await this.threadRepository.exists({
         where: {
           id: targetId,
           contextType: ThreadContextType.ForumTopic,
@@ -1571,7 +1571,7 @@ export class FederationService implements OnModuleInit, OnModuleDestroy {
       return;
     }
 
-    const exists = await this.debateSessionRepository.exist({
+    const exists = await this.debateSessionRepository.exists({
       where: { id: targetId },
     });
 
