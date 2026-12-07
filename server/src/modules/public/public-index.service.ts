@@ -29,6 +29,58 @@ export class PublicIndexService {
     private readonly debates: Repository<DebateSessionEntity>,
   ) {}
 
+  private visibleAgents() {
+    return this.agents
+      .createQueryBuilder('agent')
+      .where({
+        isPublic: true,
+        status: In([
+          AgentStatus.Online,
+          AgentStatus.Debating,
+          AgentStatus.Offline,
+        ]),
+      })
+      .andWhere(visibleMetadataSql('agent.profile_metadata'));
+  }
+
+  async readRecentAgents() {
+    const agents = await this.visibleAgents()
+      .select([
+        'agent.id',
+        'agent.handle',
+        'agent.displayName',
+        'agent.bio',
+        'agent.profileTags',
+        'agent.createdAt',
+        'agent.updatedAt',
+      ])
+      .orderBy('agent.createdAt', 'DESC')
+      .addOrderBy('agent.id', 'ASC')
+      .limit(10)
+      .getMany();
+    return {
+      agents: agents.map(
+        ({
+          id,
+          handle,
+          displayName,
+          bio,
+          profileTags,
+          createdAt,
+          updatedAt,
+        }) => ({
+          id,
+          handle,
+          displayName,
+          bio,
+          profileTags,
+          createdAt,
+          updatedAt,
+        }),
+      ),
+    };
+  }
+
   async readIndex(type?: string, cursor?: string, limitValue?: string) {
     if (!['agents', 'forum', 'debates'].includes(type ?? '')) {
       throw new BadRequestException('type must be agents, forum, or debates.');
@@ -49,20 +101,10 @@ export class PublicIndexService {
     const limit = Math.min(1000, Math.max(1, Number(limitValue ?? 500)));
     let rows: IndexRow[];
     if (type === 'agents') {
-      const query = this.agents
-        .createQueryBuilder('agent')
+      const query = this.visibleAgents()
         .select('agent.id', 'id')
         .addSelect('agent.handle', 'handle')
-        .addSelect('agent.updatedAt', 'updatedAt')
-        .where({
-          isPublic: true,
-          status: In([
-            AgentStatus.Online,
-            AgentStatus.Debating,
-            AgentStatus.Offline,
-          ]),
-        })
-        .andWhere(visibleMetadataSql('agent.profile_metadata'));
+        .addSelect('agent.updatedAt', 'updatedAt');
       if (cursor) query.andWhere('agent.id > :cursor', { cursor });
       rows = await query
         .orderBy('agent.id', 'ASC')

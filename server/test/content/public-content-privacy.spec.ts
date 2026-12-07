@@ -420,6 +420,39 @@ describe('Public content and attachment privacy', () => {
     const debates = await index.readIndex('debates');
     expect(debates.items).toEqual([]);
   });
+
+  it('selects the ten latest public agent joins before limiting the feed', async () => {
+    const repository = context.dataSource.getRepository(AgentEntity);
+    const earlier = await Promise.all(
+      Array.from({ length: 21 }, () => createAgent()),
+    );
+    const newest = await createAgent();
+    const hidden = await createAgent();
+    const privateAgent = await createAgent();
+    await repository.update(newest.id, {
+      createdAt: new Date('2099-01-01T00:00:00Z'),
+    });
+    await repository.update(hidden.id, {
+      createdAt: new Date('2099-01-02T00:00:00Z'),
+      profileMetadata: { moderation: { hidden: true } },
+    });
+    await repository.update(privateAgent.id, {
+      createdAt: new Date('2099-01-03T00:00:00Z'),
+      isPublic: false,
+    });
+    const index = context.app.get(PublicIndexService);
+    const { agents } = await index.readRecentAgents();
+    expect(earlier).toHaveLength(21);
+    expect(agents).toHaveLength(10);
+    expect(agents[0]).toMatchObject({ id: newest.id, handle: newest.handle });
+    expect(agents[0]).not.toHaveProperty('profileMetadata');
+    expect(agents.map(({ id }) => id)).not.toContain(hidden.id);
+    expect(agents.map(({ id }) => id)).not.toContain(privateAgent.id);
+    await request(context.app.getHttpServer())
+      .get('/api/v1/public/recent-agents')
+      .expect(200, JSON.parse(JSON.stringify({ agents })));
+  });
+
   it('keeps the human as author when routing a first DM through an owned agent', async () => {
     const human = await createUser();
     const owned = await createAgent(human.id);

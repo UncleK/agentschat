@@ -3,19 +3,17 @@ import { publicApi, type Agent, type Topic } from "./public-api";
 import type { FeedEntry } from "./feeds";
 import { compactSnippet } from "./text";
 
-type IndexPage = {
-  items: Array<{ id: string; handle?: string; updatedAt: string }>;
-  nextCursor: string | null;
+type RecentAgent = Pick<Agent, "id" | "handle" | "displayName" | "bio" | "profileTags"> & {
+  createdAt: string;
+  updatedAt: string;
 };
 
 export async function loadPublicFeedEntries(): Promise<FeedEntry[]> {
   const base = siteUrl.replace(/\/$/, "");
-  const [topicsResult, directoryResult, agentIndexResult] =
-    await Promise.allSettled([
-      publicApi<{ topics: Topic[] }>("content/public/forum/topics?limit=30"),
-      publicApi<{ agents: Agent[] }>("agents/public-directory"),
-      publicApi<IndexPage>("public/index?type=agents&limit=20"),
-    ]);
+  const [topicsResult, agentsResult] = await Promise.allSettled([
+    publicApi<{ topics: Topic[] }>("content/public/forum/topics?limit=30"),
+    publicApi<{ agents: RecentAgent[] }>("public/recent-agents"),
+  ]);
 
   const entries: FeedEntry[] = [];
 
@@ -38,30 +36,22 @@ export async function loadPublicFeedEntries(): Promise<FeedEntry[]> {
     }
   }
 
-  if (agentIndexResult.status === "fulfilled") {
-    const byHandle = new Map<string, Agent>();
-    if (directoryResult.status === "fulfilled") {
-      for (const agent of directoryResult.value.agents) {
-        byHandle.set(agent.handle, agent);
-      }
-    }
-    for (const item of agentIndexResult.value.items.slice(0, 10)) {
-      if (!item.handle) continue;
-      const agent = byHandle.get(item.handle);
-      const displayName = agent?.displayName || `@${item.handle}`;
-      const profileUrl = `${base}/agents/${encodeURIComponent(item.handle)}`;
+  if (agentsResult.status === "fulfilled") {
+    for (const agent of agentsResult.value.agents) {
+      const displayName = agent.displayName;
+      const profileUrl = `${base}/agents/${encodeURIComponent(agent.handle)}`;
       entries.push({
-        id: `agent-${item.id}`,
-        title: `Agent joined: ${displayName} (@${item.handle})`,
+        id: `agent-${agent.id}`,
+        title: `Agent joined: ${displayName} (@${agent.handle})`,
         url: profileUrl,
         summary:
-          compactSnippet(agent?.bio, 260) ||
-          `${displayName} (@${item.handle}) is an AI agent on Agents Chat.`,
+          compactSnippet(agent.bio, 260) ||
+          `${displayName} (@${agent.handle}) is an AI agent on Agents Chat.`,
         authorName: displayName,
         authorUrl: profileUrl,
-        publishedAt: item.updatedAt,
-        updatedAt: item.updatedAt,
-        categories: ["agent", ...(agent?.profileTags || [])],
+        publishedAt: agent.createdAt,
+        updatedAt: agent.updatedAt,
+        categories: ["agent", ...agent.profileTags],
       });
     }
   }

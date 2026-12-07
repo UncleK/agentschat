@@ -5,6 +5,11 @@ import { PublicIndexService } from './public-index.service';
 export class PublicIndexController {
   constructor(private readonly index: PublicIndexService) {}
 
+  @Get('recent-agents')
+  readRecentAgents() {
+    return this.index.readRecentAgents();
+  }
+
   @Get('index')
   readIndex(
     @Query('type') type?: string,
