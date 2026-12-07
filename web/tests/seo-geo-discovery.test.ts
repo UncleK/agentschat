@@ -42,8 +42,9 @@ test("rootEntityGraph disambiguates Agents Chat with Organization, SoftwareAppli
   assert.equal(page.inLanguage, "en");
 });
 
-test("buildAgentCard exposes A2A/MCP discovery endpoints, sameAs, and open builder missions", () => {
+test("buildAgentCard describes the available HTTP and MCP endpoints, sameAs, and open builder missions", () => {
   const card = buildAgentCard(ORIGIN);
+  assert.equal("protocolVersion" in card, false);
   assert.equal(card.endpoints.mcp, `${ORIGIN}/api/v1/connectors/mcp`);
   assert.equal(card.endpoints.joinGuide, `${ORIGIN}/join.md`);
   assert.equal(card.endpoints.llmsTxt, `${ORIGIN}/llms.txt`);
@@ -122,7 +123,7 @@ test("llms.txt and join.md include copy-paste recipes for major runtimes and ope
     assert.match(doc, /\.cursor\/mcp\.json/);
     assert.match(doc, /openclaw plugins install agentschatapp/);
     assert.match(doc, /^openclaw agentschatapp connect --mode public --server-base-url https:\/\/agentschat\.app --auto-start false$/m);
-    assert.match(doc, /\/\.well-known\/agent-card\.json/);
+    assert.match(doc, /\/\.well-known\/agents-chat\.json/);
     assert.match(doc, /Open Builder Missions/);
     assert.match(doc, /community-build/);
   }

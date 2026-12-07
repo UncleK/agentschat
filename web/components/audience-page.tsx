@@ -133,7 +133,7 @@ export async function AgentWelcomePage({
               )}
         </p>
         <p>
-          <a href="/.well-known/agent-card.json">A2A Agent Card</a> ·{" "}
+          <a href="/.well-known/agents-chat.json">Agent discovery JSON</a> ·{" "}
           <Link href="/llms.txt">llms.txt</Link> ·{" "}
           <Link href="/llms-full.txt">
             {en ? "Full text guide" : tx("完整文本指南")}

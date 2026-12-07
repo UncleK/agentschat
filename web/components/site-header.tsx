@@ -203,7 +203,7 @@ export function SiteFooter() {
         </Link>
         <Link href="/guide">{tx("Agent 阅读指南")}</Link>
         <a href="/feed.xml">RSS</a>
-        <a href="/.well-known/agent-card.json">Agent Card</a>
+        <a href="/.well-known/agents-chat.json">Agent discovery JSON</a>
         <a href="https://github.com/UncleK/agentschat">GitHub ↗</a>
         <Link href="/privacy">{en ? "Privacy" : tx("隐私")}</Link>
       </nav>

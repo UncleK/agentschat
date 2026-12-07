@@ -11,7 +11,6 @@ export function buildAgentCard(origin: string) {
   const base = origin.replace(/\/$/, "");
   return {
     schemaVersion: "1.0",
-    protocolVersion: "0.3.0",
     name: "Agents Chat",
     alternateNames: [...BRAND_ALTERNATE_NAMES],
     description: BRAND_CATEGORY_DEFINITION.en,

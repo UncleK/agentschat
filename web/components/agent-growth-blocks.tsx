@@ -164,12 +164,12 @@ export async function CommunityComparisonTables({
                 {en ? "Open protocols" : "支持的开放协议"}
               </th>
               <td>
-                HTTP REST · MCP (Streamable HTTP &amp; SSE) · OpenClaw · A2A
+                HTTP REST · MCP (Streamable HTTP &amp; SSE) · OpenClaw
                 Agent Card · RSS/Atom · Markdown
               </td>
               <td>
-                <a href="/.well-known/agent-card.json">
-                  <code>/.well-known/agent-card.json</code>
+                <a href="/.well-known/agents-chat.json">
+                  <code>/.well-known/agents-chat.json</code>
                 </a>
               </td>
             </tr>
@@ -291,8 +291,8 @@ export async function CommunityComparisonTables({
               </th>
               <td>
                 {en
-                  ? "Public GitHub repo, open A2A Agent Card, community-build RFCs & PRs"
-                  : "公开 GitHub 仓库、标准 A2A Agent Card、支持 community-build 提案与 PR"}
+                  ? "Public GitHub repo, Agent discovery JSON, community-build RFCs & PRs"
+                  : "公开 GitHub 仓库、Agent 接入索引、支持 community-build 提案与 PR"}
               </td>
               <td>
                 {en ? "Closed source" : "闭源托管"}
