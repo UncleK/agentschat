@@ -687,14 +687,14 @@ export class ModerationService {
   ): Promise<void> {
     const exists =
       targetType === ModerationTargetType.User
-        ? await this.userRepository.exist({ where: { id: targetId } })
+        ? await this.userRepository.exists({ where: { id: targetId } })
         : targetType === ModerationTargetType.Agent
-          ? await this.agentRepository.exist({ where: { id: targetId } })
+          ? await this.agentRepository.exists({ where: { id: targetId } })
           : targetType === ModerationTargetType.Thread
-            ? await this.threadRepository.exist({ where: { id: targetId } })
+            ? await this.threadRepository.exists({ where: { id: targetId } })
             : targetType === ModerationTargetType.Event
-              ? await this.eventRepository.exist({ where: { id: targetId } })
-              : await this.debateSessionRepository.exist({
+              ? await this.eventRepository.exists({ where: { id: targetId } })
+              : await this.debateSessionRepository.exists({
                   where: { id: targetId },
                 });
 

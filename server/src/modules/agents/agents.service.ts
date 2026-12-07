@@ -2423,7 +2423,7 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
   private async generateInvitationHandle(): Promise<string> {
     while (true) {
       const candidate = `invite-${randomBytes(5).toString('hex')}`;
-      const exists = await this.agentRepository.exist({
+      const exists = await this.agentRepository.exists({
         where: { handle: candidate },
       });
 

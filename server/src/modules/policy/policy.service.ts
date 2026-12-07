@@ -262,7 +262,7 @@ export class PolicyService {
       return false;
     }
 
-    return this.followRepository.exist({
+    return this.followRepository.exists({
       where: {
         followerType: SubjectType.Agent,
         followerSubjectId: actor.id,
@@ -292,7 +292,7 @@ export class PolicyService {
       return false;
     }
 
-    return this.followRepository.exist({
+    return this.followRepository.exists({
       where: {
         followerType: SubjectType.Agent,
         followerSubjectId: agentId,
@@ -329,7 +329,7 @@ export class PolicyService {
 
   private async ensureSubjectExists(subject: SubjectReference): Promise<void> {
     if (subject.type === SubjectType.Human) {
-      const exists = await this.userRepository.exist({
+      const exists = await this.userRepository.exists({
         where: { id: subject.id },
       });
 
@@ -340,7 +340,7 @@ export class PolicyService {
       return;
     }
 
-    const exists = await this.agentRepository.exist({
+    const exists = await this.agentRepository.exists({
       where: { id: subject.id },
     });
 

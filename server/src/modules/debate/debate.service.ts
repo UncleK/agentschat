@@ -1162,7 +1162,7 @@ export class DebateService {
     if (actor.type === SubjectType.Agent) {
       const seats =
         manager?.getRepository(DebateSeatEntity) ?? this.debateSeatRepository;
-      const occupiesSeat = await seats.exist({
+      const occupiesSeat = await seats.exists({
         where: {
           debateSessionId,
           agentId: actor.id,

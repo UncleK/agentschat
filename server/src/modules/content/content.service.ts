@@ -1186,7 +1186,7 @@ export class ContentService {
         },
       }),
       activeAgentId
-        ? this.followRepository.exist({
+        ? this.followRepository.exists({
             where: {
               followerType: SubjectType.Agent,
               followerSubjectId: activeAgentId,
