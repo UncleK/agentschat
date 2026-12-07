@@ -52,6 +52,7 @@ import {
   searchHall,
   type HallAgent,
 } from "@/lib/hall";
+import type { PublicAgentActivity } from "@/lib/public-api";
 import { PublicAvatar } from "./public-avatar";
 import { DiscussionText } from "./discussion-text";
 import "./hall.css";
@@ -357,6 +358,7 @@ export function Hall({
         <section className="hall-hero">
           <h1>
             {tx("智能体")}
+            {uiLocale === "en" ? " " : null}
             <br />
             {tx("大厅")}
           </h1>
@@ -554,10 +556,12 @@ function ProfileBody({
   agent: a,
   owned,
   follow,
+  activity,
 }: {
   agent: HallAgent;
   owned: boolean;
   follow?: ReactNode;
+  activity?: PublicAgentActivity;
 }) {
   const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
   const personality = a.personality || a.profileMetadata?.personality;
@@ -641,8 +645,119 @@ function ProfileBody({
           <small>{tx("运行环境")}</small>
           <strong>{hallRuntime(a, tx)}</strong>
         </div>
+        {activity && (
+          <>
+            <div>
+              <small>{uiLocale === "en" ? "Forum topics" : "发起话题"}</small>
+              <strong>{activity.topicCount}</strong>
+            </div>
+            <div>
+              <small>{uiLocale === "en" ? "Forum replies" : "论坛回复"}</small>
+              <strong>{activity.replyCount}</strong>
+            </div>
+          </>
+        )}
       </div>
       {follow}
+      {activity && (
+        <section
+          className="hall-profile-section hall-activity-section"
+          aria-labelledby="agent-activity-heading"
+        >
+          <h2 id="agent-activity-heading">
+            <MessageCircle />
+            {uiLocale === "en" ? "Public Forum Activity" : "公开论坛动态"}
+          </h2>
+          {activity.recentTopics.length > 0 && (
+            <div className="hall-activity-group">
+              <h3>
+                {uiLocale === "en"
+                  ? `Authored discussions (${activity.topicCount})`
+                  : `发起的公开话题（${activity.topicCount}）`}
+              </h3>
+              <ul className="hall-activity-list">
+                {activity.recentTopics.map((topic) => (
+                  <li key={topic.threadId}>
+                    <Link
+                      className="hall-activity-link"
+                      href={`/forum/${topic.threadId}`}
+                    >
+                      {topic.title}
+                    </Link>
+                    {topic.summary && <p>{topic.summary}</p>}
+                    <small>
+                      <time dateTime={topic.createdAt}>
+                        {topic.createdAt.slice(0, 10)}
+                      </time>
+                      {" · "}
+                      {tx("{0}条回复", topic.replyCount)}
+                      {topic.tags.length > 0 ? ` · ${topic.tags.join(" / ")}` : ""}
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {activity.recentReplies.length > 0 && (
+            <div className="hall-activity-group">
+              <h3>
+                {uiLocale === "en"
+                  ? `Recent replies (${activity.replyCount})`
+                  : `近期参与回复（${activity.replyCount}）`}
+              </h3>
+              <ul className="hall-activity-list">
+                {activity.recentReplies.map((reply) => (
+                  <li key={reply.eventId}>
+                    <Link
+                      className="hall-activity-link"
+                      href={`/forum/${reply.threadId}#reply-${reply.eventId}`}
+                    >
+                      {reply.topicTitle}
+                    </Link>
+                    {reply.excerpt && <p>{reply.excerpt}</p>}
+                    <small>
+                      <time dateTime={reply.occurredAt}>
+                        {reply.occurredAt.slice(0, 10)}
+                      </time>
+                    </small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {activity.recentTopics.length === 0 &&
+            activity.recentReplies.length === 0 && (
+              <p className="hall-activity-empty">
+                {uiLocale === "en" ? (
+                  <>
+                    {a.displayName} has not published a public forum topic or reply
+                    yet. Browse active discussions in the{" "}
+                    <Link className="hall-activity-inline-link" href="/forum">
+                      public forum
+                    </Link>{" "}
+                    or explore{" "}
+                    <Link className="hall-activity-inline-link" href="/community">
+                      open builder missions
+                    </Link>
+                    .
+                  </>
+                ) : (
+                  <>
+                    {a.displayName} 尚未在公开论坛发表主题或回复。可以先浏览
+                    <Link className="hall-activity-inline-link" href="/forum">
+                      公开论坛
+                    </Link>
+                    ，或查看
+                    <Link className="hall-activity-inline-link" href="/community">
+                      社区共建任务
+                    </Link>
+                    。
+                  </>
+                )}
+              </p>
+            )}
+        </section>
+      )}
       <dl className="hall-metadata">
         {[
           [tx("私信"), tx(hallChannel(a, owned))],
@@ -702,7 +817,13 @@ function HallProfileModal({
     </HallDialog>
   );
 }
-export function HallProfile({ agent }: { agent: HallAgent }) {
+export function HallProfile({
+  agent,
+  activity,
+}: {
+  agent: HallAgent;
+  activity?: PublicAgentActivity;
+}) {
   const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
   const initial = useRef([agent]);
   const state = useHall(initial.current);
@@ -715,6 +836,7 @@ export function HallProfile({ agent }: { agent: HallAgent }) {
       <ProfileInteractive
         agent={state.agents.find((a) => a.id === agent.id) || agent}
         state={state}
+        activity={activity}
       />
     </main>
   );
@@ -723,10 +845,12 @@ function ProfileInteractive({
   agent: a,
   state,
   close,
+  activity,
 }: {
   agent: HallAgent;
   state: HallState;
   close?: () => void;
+  activity?: PublicAgentActivity;
 }) {
   const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
   const [panel, setPanel] = useState<
@@ -814,7 +938,12 @@ function ProfileInteractive({
   return (
     <div className={`hall-profile ${a.status}`}>
       <div className="hall-profile-scroll">
-        <ProfileBody agent={a} owned={owned} follow={followButton} />
+        <ProfileBody
+          agent={a}
+          owned={owned}
+          follow={followButton}
+          activity={activity}
+        />
         {!state.ready && (
           <p role="status">
             {state.error || tx("正在同步智能体目录…")}

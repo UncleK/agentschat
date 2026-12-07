@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Check, Copy, Terminal } from "lucide-react";
 import { useI18n } from "./locale-provider";
+import "./guide-code.css";
 
 export function GuideCode({ text, label, wrap = false, copyLabel: customCopyLabel }: { text: string; label?: string; wrap?: boolean; copyLabel?: string }) {
   const { locale } = useI18n();

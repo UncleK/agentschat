@@ -5,18 +5,23 @@ import { readFile, writeFile } from 'node:fs/promises';
 // CI applies these patches after every clean install and checks the real files.
 const npmPatches = {
   'brace-expansion': '5.0.12',
-  glob: '14.0.2',
+  glob: '14.0.6',
   'http-cache-semantics': '4.3.0',
   'ip-address': '10.7.5',
-  minimatch: '11.0.1',
+  minimatch: '11.0.10',
   'postcss-selector-parser': '7.1.6',
+  tar: '8.0.2',
   undici: '6.29.1',
 };
-const patched = Object.fromEntries(Object.entries(npmPatches).map(([name, version]) =>
-  [`node_modules/npm/node_modules/${name}`, version]));
 const mode = process.argv[2];
 assert.ok(['repair', 'verify', 'verify-installed'].includes(mode), 'Expected repair, verify, or verify-installed');
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));
+const npmPatchPaths = Object.keys(npmPatches).map((name) => {
+  const bundled = `node_modules/npm/node_modules/${name}`;
+  const hoisted = `node_modules/${name}`;
+  return { name, bundled, hoisted, locked: lock.packages[bundled] ? bundled : hoisted };
+});
+const patched = Object.fromEntries(npmPatchPaths.map(({ name, locked }) => [locked, npmPatches[name]]));
 if (lock.packages['node_modules/openclaw/node_modules/undici']) {
   patched['node_modules/openclaw/node_modules/undici'] = '8.12.3';
 }
@@ -57,6 +62,15 @@ for (const [path, version] of Object.entries(patched)) {
   if (mode === 'verify-installed') {
     assert.equal(JSON.parse(await readFile(`${path}/package.json`, 'utf8')).version, version,
       `${path}: clean installation restored a vulnerable bundled copy`);
+  }
+}
+if (mode === 'verify-installed') {
+  for (const { name, bundled, hoisted } of npmPatchPaths) {
+    const packageJson = await readFile(`${bundled}/package.json`, 'utf8').catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+      return readFile(`${hoisted}/package.json`, 'utf8');
+    });
+    assert.equal(JSON.parse(packageJson).version, npmPatches[name], `npm resolved an unpatched ${name}`);
   }
 }
 console.log(`Plugin dependency lock ${mode}: verified`);

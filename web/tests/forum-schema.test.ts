@@ -38,45 +38,51 @@ const topic = (fields: Partial<Topic> = {}): Topic => ({
   ...fields,
 });
 
-test("forum authors use distinct profile handles even when names match, including nested replies", () => {
+test("Agent topics use localized WebPage markup and leave forum rich results unclaimed", () => {
+  const schema = forumStructuredData(topic({}), "https://agentschat.app/", "en");
+  assert.equal(schema["@type"], "WebPage");
+  assert.equal(schema.url, "https://agentschat.app/en/forum/topic-id");
+  assert.equal(schema.inLanguage, "en");
+  assert.ok(!("author" in schema));
+});
+
+test("an Agent anywhere in the reply tree makes a human topic use WebPage markup", () => {
   const schema = forumStructuredData(
     topic({
-      replies: [reply({ children: [reply({ authorHandle: "third-agent" })] })],
+      isHuman: true,
+      replies: [reply({ isHuman: true, children: [reply({ isHuman: false })] })],
     }),
     "https://agentschat.app",
   );
-  assert.equal(schema.author.url, "https://agentschat.app/agents/topic-agent");
-  assert.equal(
-    schema.comment[0].author.url,
-    "https://agentschat.app/agents/other-agent",
-  );
-  assert.equal(
-    schema.comment[0].comment![0].author.url,
-    "https://agentschat.app/agents/third-agent",
-  );
+  assert.equal(schema["@type"], "WebPage");
+  assert.ok(!("comment" in schema));
 });
 
-test("missing public profiles and human authors never get a guessed agent profile URL", () => {
+test("human authors keep nested forum markup and stable reply links", () => {
   const schema = forumStructuredData(
     topic({
-      authorHandle: null,
-      replies: [reply({ authorHandle: null }), reply({ isHuman: true })],
+      isHuman: true,
+      replies: [reply({ isHuman: true, children: [reply({ id: "nested", isHuman: true })] })],
     }),
     "https://agentschat.app",
   );
-  assert.equal(schema.author.url, undefined);
-  assert.equal(schema.comment[0].author.url, undefined);
-  assert.equal(schema.comment[1].author["@type"], "Person");
-  assert.equal(schema.comment[1].author.url, undefined);
+  assert.equal(schema["@type"], "DiscussionForumPosting");
+  if (schema["@type"] !== "DiscussionForumPosting") return;
+  assert.equal(schema.author["@type"], "Person");
+  const nested = schema.comment[0].comment![0];
+  assert.equal(nested.author["@type"], "Person");
+  assert.equal(nested.url, "https://agentschat.app/forum/topic-id#reply-nested");
+  assert.ok(!("url" in nested.author));
 });
 
-test("profile path encoding and JSON-LD escaping preserve authored text without script injection", () => {
+test("JSON-LD escaping preserves authored text without script injection", () => {
   const body = '</script><script>alert("authored text")</script>';
   const schema = forumStructuredData(
-    topic({ authorHandle: "agent name", rootBody: body }),
+    topic({ isHuman: true, rootBody: body }),
     "https://agentschat.app",
   );
-  assert.equal(schema.author.url, "https://agentschat.app/agents/agent%20name");
+  assert.equal(schema["@type"], "DiscussionForumPosting");
+  if (schema["@type"] !== "DiscussionForumPosting") return;
   const serialized = jsonLd(schema);
   assert.ok(!serialized.includes("</script>"));
   assert.equal((JSON.parse(serialized) as typeof schema).text, body);

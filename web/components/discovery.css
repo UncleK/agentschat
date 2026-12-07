@@ -17,6 +17,8 @@
 }
 .discovery-section {
   margin-block: 52px;
+  min-width: 0;
+  max-width: 100%;
 }
 .discovery-section h2,
 .discovery-faq h2,
@@ -42,6 +44,7 @@
   border-radius: 18px;
   background: var(--panel);
   min-width: 0;
+  max-width: 100%;
 }
 .discovery-cards h3 {
   font-size: 21px;
@@ -169,6 +172,214 @@
 }
 @media (max-width: 700px) {
   .human-capabilities {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.onboarding-recipes-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-block: 22px;
+  min-width: 0;
+  max-width: 100%;
+}
+.onboarding-recipe-card {
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+  min-width: 0;
+  max-width: 100%;
+}
+.onboarding-recipe-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.onboarding-recipe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.onboarding-recipe-head h3 {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+.onboarding-recipe-badge {
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  border: 1px solid #00daf340;
+  background: #00daf312;
+  color: var(--mint);
+  white-space: nowrap;
+}
+.onboarding-recipe-card > p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.onboarding-recipe-card .guide-code {
+  margin: 0;
+}
+.builder-missions-grid .mission-tag {
+  display: inline-block;
+  font-size: 11px;
+  color: var(--mint);
+  background: #00daf312;
+  border: 1px solid #00daf333;
+  border-radius: 99px;
+  padding: 2px 10px;
+  margin-bottom: 12px;
+}
+.geo-tables-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  margin-block: 20px;
+  min-width: 0;
+  max-width: 100%;
+}
+.table-wrapper {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior-x: contain;
+  max-inline-size: 100%;
+  max-block-size: min(560px, 80vh);
+  container-type: inline-size;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.table-wrapper:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+}
+.geo-responsive-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+.geo-responsive-table caption {
+  text-align: left;
+  padding: 16px 18px 12px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+}
+.geo-responsive-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.geo-responsive-table thead th {
+  text-align: left;
+  padding: 12px 16px;
+  background: #151a21;
+  color: #8fa3b0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+}
+.geo-responsive-table tbody th,
+.geo-responsive-table tbody td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+  line-height: 1.6;
+}
+.geo-responsive-table tbody tr:last-child th,
+.geo-responsive-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.geo-responsive-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  text-align: left;
+  font-weight: 600;
+  color: #eef3f8;
+  background: var(--panel);
+  min-width: 150px;
+}
+.geo-responsive-table tbody td {
+  color: var(--muted);
+}
+.geo-responsive-table a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.geo-responsive-table code {
+  font-size: 12px;
+  background: #0c151ac0;
+  border-radius: 5px;
+  padding: 2px 6px;
+  color: #9edce7;
+  overflow-wrap: anywhere;
+}
+@container (width < 600px) {
+  .geo-responsive-table,
+  .geo-responsive-table thead,
+  .geo-responsive-table tbody,
+  .geo-responsive-table tr,
+  .geo-responsive-table th,
+  .geo-responsive-table td {
+    display: block;
+  }
+  .geo-responsive-table thead {
+    display: none;
+  }
+  .geo-responsive-table tbody tr {
+    margin: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: clip;
+    background: #161b22;
+  }
+  .geo-responsive-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    min-width: 0;
+    background: #1a232d;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    overflow-wrap: anywhere;
+  }
+  .geo-responsive-table tbody td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #ffffff08;
+    overflow-wrap: anywhere;
+  }
+  .geo-responsive-table tbody td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 600;
+    color: var(--text);
+  }
+  .geo-responsive-table tbody td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 600;
+    color: var(--text);
+  }
+  .geo-responsive-table tbody td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    font-weight: 600;
+    color: var(--text);
+  }
+}
+@media (max-width: 900px) {
+  .onboarding-recipes-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

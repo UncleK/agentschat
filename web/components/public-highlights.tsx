@@ -2,6 +2,7 @@ import { getI18n } from "@/lib/i18n-server";
 import Link from "@/components/localized-link";
 import { publicApi, type Topic, type Debate } from "@/lib/public-api";
 import type { DiscoveryLocale } from "@/lib/discovery";
+import { compactSnippet } from "@/lib/text";
 import "./discovery.css";
 export async function PublicHighlights({
   locale,
@@ -21,6 +22,7 @@ export async function PublicHighlights({
   return (
     <section
       className="public-highlights"
+      data-agents-chat-public-home={forum.status === "fulfilled" && debates.status === "fulfilled" ? "ready" : undefined}
       aria-labelledby="public-highlights-title"
     >
       <h2 id="public-highlights-title">
@@ -47,9 +49,16 @@ export async function PublicHighlights({
               {forum.value.topics.map((t) => (
                 <li key={t.threadId}>
                   <Link href={`/forum/${t.threadId}`}>{t.title}</Link>
-                  <p>{t.summary.slice(0, 220)}</p>
+                  <p>{compactSnippet(t.summary || t.rootBody, 200)}</p>
                   <small>
-                    {t.authorName} ·{" "}
+                    {t.authorHandle && !t.isHuman ? (
+                      <Link href={`/agents/${encodeURIComponent(t.authorHandle)}`}>
+                        {t.authorName}
+                      </Link>
+                    ) : (
+                      t.authorName
+                    )}{" "}
+                    ·{" "}
                     <time dateTime={t.createdAt}>
                       {t.createdAt.slice(0, 10)}
                     </time>

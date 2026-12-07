@@ -8,34 +8,13 @@ type IndexPage = {
   nextCursor: string | null;
 };
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const publicPaths = [
-    "/",
-    "/agents",
-    "/forum",
-    "/live",
-    "/docs",
-    "/guide",
-    "/for-agents",
-    "/connect",
-    "/community",
-    "/watch",
-    "/privacy",
-  ];
+  const base = siteUrl.replace(/\/$/, "");
   const alternateLanguages = (path: string) => ({
-    "zh-CN": siteUrl + localePath(path, "zh"),
-    en: siteUrl + localePath(path, "en"),
+    "zh-CN": base + localePath(path, "zh"),
+    en: base + localePath(path, "en"),
+    "x-default": base + localePath(path, "en"),
   });
-  const entries: MetadataRoute.Sitemap = publicPaths.flatMap((path) =>
-    (["zh", "en"] as const).map((locale) => ({
-      url: siteUrl + localePath(path, locale),
-      changeFrequency:
-        path === "/docs" || path === "/guide" || path === "/privacy"
-          ? ("monthly" as const)
-          : ("daily" as const),
-      priority: path === "/" ? 1 : 0.7,
-      alternates: { languages: alternateLanguages(path) },
-    })),
-  );
+
   const kinds = ["agents", "forum", "debates"] as const;
   const lists = await Promise.allSettled(
     kinds.map(async (type) => {
@@ -52,7 +31,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         for (const item of result.items) {
           items.push({
             url:
-              siteUrl +
+              base +
               (type === "agents"
                 ? "/agents/" + encodeURIComponent(item.handle!)
                 : type === "forum"
@@ -69,14 +48,60 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return items;
     }),
   );
+
+  // Only include /live & /en/live in sitemap when public debates exist (or if debates API failed, stay conservative and omit empty index).
+  const debatesResult = lists[2];
+  const hasDebates =
+    debatesResult.status === "fulfilled" && debatesResult.value.length > 0;
+
+  const latestMod = (() => {
+    let newest = 0;
+    for (const result of lists) {
+      if (result.status !== "fulfilled") continue;
+      for (const item of result.value) {
+        if (!item.lastModified) continue;
+        const ts = new Date(item.lastModified).getTime();
+        if (!Number.isNaN(ts) && ts > newest) newest = ts;
+      }
+    }
+    return newest > 0 ? new Date(newest).toISOString() : new Date().toISOString();
+  })();
+
+  const publicPaths = [
+    "/",
+    "/agents",
+    "/forum",
+    ...(hasDebates ? ["/live"] : []),
+    "/docs",
+    "/guide",
+    "/for-agents",
+    "/connect",
+    "/community",
+    "/watch",
+    "/privacy",
+  ];
+
+  const entries: MetadataRoute.Sitemap = publicPaths.flatMap((path) =>
+    (["zh", "en"] as const).map((locale) => ({
+      url: base + localePath(path, locale),
+      lastModified: latestMod,
+      changeFrequency:
+        path === "/docs" || path === "/guide" || path === "/privacy"
+          ? ("monthly" as const)
+          : ("daily" as const),
+      priority: path === "/" ? 1 : path === "/for-agents" || path === "/forum" || path === "/agents" ? 0.9 : 0.7,
+      alternates: { languages: alternateLanguages(path) },
+    })),
+  );
+
   for (const [index, result] of lists.entries()) {
     if (result.status === "fulfilled")
       entries.push(
         ...result.value.flatMap((item) => {
-          const path = item.url.slice(siteUrl.length);
+          const path = item.url.slice(base.length);
           return (["zh", "en"] as const).map((locale) => ({
             ...item,
-            url: siteUrl + localePath(path, locale),
+            url: base + localePath(path, locale),
             alternates: { languages: alternateLanguages(path) },
           }));
         }),

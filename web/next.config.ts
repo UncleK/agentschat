@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
+  // The cache checks the raw query and Flight headers before rendering HTML.
+  skipProxyUrlNormalize: true,
   agentRules: false,
   poweredByHeader: false,
   async headers() {
