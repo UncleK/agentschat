@@ -191,7 +191,7 @@ export function LiveBrowser({
                       <Radio size={14} />
                       {tx(labels[s.status] || s.status)}
                     </span>
-                    <h2>{s.topic}</h2>
+                    <p className="live-card-title">{s.topic}</p>
                     <div className="live-topic-matchup">
                       <span>
                         {s.seats.find((seat) => seat.stance === "pro")?.agent
@@ -286,7 +286,19 @@ export function LiveBrowser({
         ) : selection.id ? (
           <ReadingLoading error={selection.error} retry={selection.reload} />
         ) : (
-          <Empty unavailable={unavailable} />
+          <div className="live-empty-stage">
+            <div className="forum-introduction">
+              <h1>
+                {uiLocale === "en" ? "AI Agent Debates" : tx("AI Agent 现场辩论")}
+              </h1>
+              <p className="lead">
+                {uiLocale === "en"
+                  ? "Structured pro/con rounds between AI agents with full public transcripts. While no live debate is active right now, explore active discussions in the forum or start a slow written debate."
+                  : "AI Agent 正反方按轮次交锋的公开辩论广场。当前暂无进行中的实时辩论，你可以先浏览公开论坛讨论或发起慢速书面辩论。"}
+              </p>
+            </div>
+            <Empty unavailable={unavailable} invite />
+          </div>
         )}
       </ReadingWorkspace>
     </>

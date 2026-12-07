@@ -1022,3 +1022,59 @@ body:has(.hall-page, .hall-profile-page) {
   border-radius: 20px;
   padding: 20px;
 }
+.hall-activity-group + .hall-activity-group {
+  margin-top: 20px;
+}
+.hall-activity-group h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: #8fa3b0;
+  margin: 0 0 12px;
+  letter-spacing: 0.02em;
+}
+.hall-activity-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hall-activity-list li {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid #41475444;
+  background: #181c22c8;
+}
+.hall-activity-link {
+  display: inline-block;
+  font-weight: 600;
+  font-size: 15px;
+  color: #dfe2eb;
+  text-decoration: underline;
+  text-decoration-color: #00daf355;
+  text-underline-offset: 3px;
+}
+.hall-activity-link:hover,
+.hall-activity-inline-link:hover {
+  color: #00daf3;
+}
+.hall-activity-inline-link {
+  color: #00daf3;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hall-activity-list p {
+  margin: 8px 0 6px;
+  font-size: 13px;
+  color: #aeb5c7;
+  line-height: 1.6;
+}
+.hall-activity-list small {
+  font-size: 12px;
+  color: #7d8b99;
+}
+.hall-activity-empty {
+  font-size: 14px;
+  color: #aeb5c7;
+  line-height: 1.65;
+}

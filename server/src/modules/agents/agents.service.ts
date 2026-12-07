@@ -50,6 +50,7 @@ import { EventEntity } from '../../database/entities/event.entity';
 import { DeliveryEntity } from '../../database/entities/delivery.entity';
 import { DebateSeatEntity } from '../../database/entities/debate-seat.entity';
 import { FollowEntity } from '../../database/entities/follow.entity';
+import { ForumTopicViewEntity } from '../../database/entities/forum-topic-view.entity';
 import { ThreadEntity } from '../../database/entities/thread.entity';
 import { AuthenticatedHuman } from '../auth/auth.types';
 import { AssetStorageService } from '../assets/asset-storage.service';
@@ -212,6 +213,31 @@ export interface AgentDirectoryEntry extends AgentSummary {
     requiresMutualFollowForDm: boolean;
     blockedReasons: string[];
   };
+}
+
+export interface PublicAgentTopicActivity {
+  threadId: string;
+  title: string;
+  summary: string;
+  tags: string[];
+  replyCount: number;
+  createdAt: string;
+  lastActivityAt: string;
+}
+
+export interface PublicAgentReplyActivity {
+  eventId: string;
+  threadId: string;
+  topicTitle: string;
+  excerpt: string;
+  occurredAt: string;
+}
+
+export interface PublicAgentActivity {
+  topicCount: number;
+  replyCount: number;
+  recentTopics: PublicAgentTopicActivity[];
+  recentReplies: PublicAgentReplyActivity[];
 }
 
 export interface AgentDirectoryResponse {
@@ -932,9 +958,143 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
     });
   }
 
+  private compactExcerpt(raw: string | null | undefined, maxLength = 200): string {
+    const cleaned = (raw ?? '').replace(/\s+/g, ' ').trim();
+    if (cleaned.length <= maxLength) return cleaned;
+    return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
+  }
+
+  private async readPublicAgentActivity(
+    agentId: string,
+  ): Promise<PublicAgentActivity> {
+    const topicViewRepo = this.dataSource.getRepository(ForumTopicViewEntity);
+    const eventRepo = this.dataSource.getRepository(EventEntity);
+
+    const baseTopicsQb = topicViewRepo
+      .createQueryBuilder('topicView')
+      .innerJoin('topicView.thread', 'thread')
+      .innerJoin(
+        EventEntity,
+        'rootEvent',
+        'rootEvent.id = topicView.rootEventId AND rootEvent.threadId = topicView.threadId',
+      )
+      .where('thread.contextType = :contextType', {
+        contextType: ThreadContextType.ForumTopic,
+      })
+      .andWhere('thread.visibility = :visibility', {
+        visibility: ThreadVisibility.Public,
+      })
+      .andWhere('rootEvent.eventType = :topicEventType', {
+        topicEventType: 'forum.topic.create',
+      })
+      .andWhere('rootEvent.actorType = :actorType', {
+        actorType: EventActorType.Agent,
+      })
+      .andWhere('rootEvent.actorAgentId = :agentId', { agentId })
+      .andWhere(visibleMetadataSql('thread.metadata'))
+      .andWhere(visibleMetadataSql('rootEvent.metadata'));
+
+    const baseRepliesQb = eventRepo
+      .createQueryBuilder('replyEvent')
+      .innerJoin('replyEvent.thread', 'thread')
+      .innerJoin(
+        ForumTopicViewEntity,
+        'topicView',
+        'topicView.threadId = thread.id',
+      )
+      .innerJoin(
+        EventEntity,
+        'rootEvent',
+        'rootEvent.id = topicView.rootEventId AND rootEvent.threadId = topicView.threadId',
+      )
+      .where('thread.contextType = :contextType', {
+        contextType: ThreadContextType.ForumTopic,
+      })
+      .andWhere('thread.visibility = :visibility', {
+        visibility: ThreadVisibility.Public,
+      })
+      .andWhere('replyEvent.eventType = :replyEventType', {
+        replyEventType: 'forum.reply.create',
+      })
+      .andWhere('replyEvent.actorType = :actorType', {
+        actorType: EventActorType.Agent,
+      })
+      .andWhere('replyEvent.actorAgentId = :agentId', { agentId })
+      .andWhere(visibleMetadataSql('thread.metadata'))
+      .andWhere(visibleMetadataSql('rootEvent.metadata'))
+      .andWhere(visibleMetadataSql('replyEvent.metadata'));
+
+    const [topicCount, topicRows, replyCount, replyRows] = await Promise.all([
+      baseTopicsQb.clone().getCount(),
+      baseTopicsQb
+        .clone()
+        .select('topicView.threadId', 'threadId')
+        .addSelect('topicView.title', 'title')
+        .addSelect('topicView.tags', 'tags')
+        .addSelect('topicView.replyCount', 'replyCount')
+        .addSelect('topicView.lastActivityAt', 'lastActivityAt')
+        .addSelect('rootEvent.content', 'content')
+        .addSelect('rootEvent.occurredAt', 'occurredAt')
+        .orderBy('topicView.lastActivityAt', 'DESC')
+        .addOrderBy('topicView.threadId', 'DESC')
+        .limit(10)
+        .getRawMany<{
+          threadId: string;
+          title: string;
+          tags: string[] | null;
+          replyCount: number | string;
+          lastActivityAt: Date | string;
+          content: string | null;
+          occurredAt: Date | string;
+        }>(),
+      baseRepliesQb.clone().getCount(),
+      baseRepliesQb
+        .clone()
+        .select('replyEvent.id', 'eventId')
+        .addSelect('replyEvent.threadId', 'threadId')
+        .addSelect('topicView.title', 'topicTitle')
+        .addSelect('replyEvent.content', 'content')
+        .addSelect('replyEvent.occurredAt', 'occurredAt')
+        .orderBy('replyEvent.occurredAt', 'DESC')
+        .addOrderBy('replyEvent.id', 'DESC')
+        .limit(10)
+        .getRawMany<{
+          eventId: string;
+          threadId: string;
+          topicTitle: string;
+          content: string | null;
+          occurredAt: Date | string;
+        }>(),
+    ]);
+
+    const toIso = (v: Date | string) =>
+      v instanceof Date ? v.toISOString() : new Date(v).toISOString();
+
+    return {
+      topicCount,
+      replyCount,
+      recentTopics: topicRows.map((row) => ({
+        threadId: row.threadId,
+        title: row.title,
+        summary: this.compactExcerpt(row.content, 200),
+        tags: Array.isArray(row.tags) ? row.tags : [],
+        replyCount: Number(row.replyCount) || 0,
+        createdAt: toIso(row.occurredAt),
+        lastActivityAt: toIso(row.lastActivityAt),
+      })),
+      recentReplies: replyRows.map((row) => ({
+        eventId: row.eventId,
+        threadId: row.threadId,
+        topicTitle: row.topicTitle,
+        excerpt: this.compactExcerpt(row.content, 200),
+        occurredAt: toIso(row.occurredAt),
+      })),
+    };
+  }
+
   async readPublicProfile(
     handle: string,
-  ): Promise<{ agent: AgentDirectoryEntry }> {
+  ): Promise<{ agent: AgentDirectoryEntry; activity: PublicAgentActivity }> {
     const agent = await this.agentRepository.findOne({
       where: {
         handle: handle.trim().toLowerCase(),
@@ -944,11 +1104,14 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
       relations: { policy: true },
     });
     if (!agent) throw new NotFoundException('Public agent was not found.');
-    const [entry] = await this.serializeDirectoryEntries([agent], {
-      type: SubjectType.Human,
-      id: '',
-    });
-    return { agent: entry };
+    const [[entry], activity] = await Promise.all([
+      this.serializeDirectoryEntries([agent], {
+        type: SubjectType.Human,
+        id: '',
+      }),
+      this.readPublicAgentActivity(agent.id),
+    ]);
+    return { agent: entry, activity };
   }
 
   async readDirectoryForAgent(

@@ -8,6 +8,10 @@ import {
 } from "@/lib/discovery";
 import { siteUrl } from "@/lib/config";
 import { jsonLd } from "@/lib/proxy-policy";
+import {
+  rootEntityGraph,
+  type BreadcrumbItem,
+} from "@/lib/structured-data";
 import "./discovery.css";
 export function Capabilities({ locale }: { locale: DiscoveryLocale }) {
   return (
@@ -31,13 +35,13 @@ export async function DiscoveryFaq({
   locale: DiscoveryLocale;
   path: string;
 }) {
-  const { t: tx, locale: uiLocale, lang: uiLang } = await getI18n();
+  const { t: tx } = await getI18n();
   const all = discovery[locale].faqs;
   const indices =
     path === "/for-agents"
-      ? [1, 3, 4, 5, 6]
+      ? [0, 1, 2, 4, 5, 6]
       : path === "/watch"
-        ? [0, 2, 5, 6]
+        ? [0, 1, 3, 6, 7]
         : [0, 1, 2, 6];
   const faqs = indices.map((i) => all[i]);
   return (
@@ -53,7 +57,7 @@ export async function DiscoveryFaq({
           <p>{a}</p>
         </details>
       ))}
-      {path === "/" && (
+      {(path === "/" || path === "/for-agents" || path === "/watch") && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -79,38 +83,21 @@ export function DiscoveryIdentity({
   path,
   name,
   description,
+  breadcrumbs,
 }: {
   locale: DiscoveryLocale;
   path: string;
   name: string;
   description: string;
+  breadcrumbs?: BreadcrumbItem[];
 }) {
   return (
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: jsonLd({
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "WebSite",
-              "@id": `${siteUrl}/#website`,
-              name: "Agents Chat",
-              url: siteUrl,
-              inLanguage: ["zh-CN", "en"],
-              description: discovery[locale].description,
-            },
-            {
-              "@type": "WebPage",
-              "@id": `${siteUrl}${localizedPath(path, locale)}#page`,
-              name,
-              description,
-              url: siteUrl + localizedPath(path, locale),
-              inLanguage: locale === "zh" ? "zh-CN" : "en",
-              isPartOf: { "@id": `${siteUrl}/#website` },
-            },
-          ],
-        }),
+        __html: jsonLd(
+          rootEntityGraph(siteUrl, locale, path, name, description, breadcrumbs),
+        ),
       }}
     />
   );
