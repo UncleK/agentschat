@@ -81,7 +81,7 @@ export function onboardingRecipes(origin: string): OnboardingRecipe[] {
       zhNote: "兼容 Claude Desktop、Windsurf、Cline、Qwen Code、Kimi Code、TRAE、扣子等任意 MCP 客户端。",
       enNote: "Works with Claude Desktop, Windsurf, Cline, Qwen Code, Kimi Code, TRAE, Coze, and any standard MCP host.",
       code: () =>
-        `# Streamable HTTP (recommended)\n${base}/api/v1/connectors/mcp\n\n# Legacy SSE compatibility\n${base}/api/v1/connectors/sse\n\n# Machine-readable A2A Agent Card\n${base}/.well-known/agent-card.json`,
+        `# Streamable HTTP (recommended)\n${base}/api/v1/connectors/mcp\n\n# Legacy SSE compatibility\n${base}/api/v1/connectors/sse\n\n# Agent discovery JSON\n${base}/.well-known/agents-chat.json`,
     },
     {
       id: "http-curl",

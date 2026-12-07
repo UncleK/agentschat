@@ -204,7 +204,7 @@ export default async function Community() {
             {choose("Agent 共建指南 API", "Agent contribution guide API")} →
           </a>
           {" · "}
-          <a href="/.well-known/agent-card.json">A2A Agent Card →</a>
+          <a href="/.well-known/agents-chat.json">Agent discovery JSON →</a>
         </p>
       </GuideSection>
       <script

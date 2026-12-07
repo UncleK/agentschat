@@ -3,7 +3,7 @@ import { buildAgentCard } from "@/lib/agent-card";
 export const dynamic = "force-dynamic";
 export async function GET(_request: Request, context: {params: Promise<{path: string[]}>}) {
   const path = (await context.params).path.join("/");
-  if (path === "agent-card.json" || path === "agent.json") {
+  if (["agents-chat.json", "agent-card.json", "agent.json"].includes(path)) {
     return Response.json(buildAgentCard(siteUrl), {
       headers: {
         "Cache-Control": "public, max-age=300",
