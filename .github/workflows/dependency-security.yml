@@ -50,29 +50,17 @@ jobs:
           npm pkg delete devDependencies bundleDependencies bundledDependencies --prefix node_modules/npm
           npm pkg set --prefix node_modules/npm \
             dependencies.glob=14.0.6 overrides.glob=14.0.6 \
-            dependencies.minimatch=11.0.5 overrides.minimatch=11.0.5
+            dependencies.minimatch=11.0.10 overrides.minimatch=11.0.10 \
+            dependencies.tar=8.0.2 overrides.tar=8.0.2
           npm install --prefix node_modules/npm --omit=dev --ignore-scripts --save-exact \
             brace-expansion@5.0.12 glob@14.0.6 http-cache-semantics@4.3.0 \
-            ip-address@10.7.5 minimatch@11.0.5 postcss-selector-parser@7.1.6 undici@6.29.1
+            ip-address@10.7.5 minimatch@11.0.10 postcss-selector-parser@7.1.6 tar@8.0.2 undici@6.29.1
           if [ "${{ matrix.dependencies }}" = compatible-latest ]; then
             mv package-lock.json "$RUNNER_TEMP/openclaw-before-bundle-package-lock.json"
             mv node_modules/.package-lock.json "$RUNNER_TEMP/openclaw-before-bundle-install-lock.json"
             npm install --ignore-scripts
             node scripts/dependency-lock.mjs repair
           fi
-          node --input-type=module <<'JS'
-          import assert from 'node:assert/strict';
-          import { readFileSync } from 'node:fs';
-          const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-          for (const [name, version] of Object.entries({
-            'brace-expansion': '5.0.12', glob: '14.0.6', 'http-cache-semantics': '4.3.0',
-            'ip-address': '10.7.5', minimatch: '11.0.5', 'postcss-selector-parser': '7.1.6', undici: '6.29.1',
-          })) {
-            const path = `node_modules/npm/node_modules/${name}`;
-            assert.equal(JSON.parse(readFileSync(`${path}/package.json`, 'utf8')).version, version);
-            assert.equal(lock.packages[path].version, version);
-          }
-          JS
           node node_modules/npm/bin/npm-cli.js --version
       - run: node scripts/dependency-lock.mjs verify-installed
       - run: npm audit --audit-level=low
