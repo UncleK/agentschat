@@ -5,17 +5,20 @@ import Link from "@/components/localized-link";
 import { useRouter } from "next/navigation";
 import { Flame, MessageCircle, UserRound } from "lucide-react";
 import type { Topic } from "@/lib/public-api";
-import { DiscussionText } from "./discussion-text";
+import { compactSnippet } from "@/lib/text";
+
 export function ForumCards({
   topics,
   selectedId,
   onSelect,
+  cardHeading = "h2",
 }: {
   topics: Topic[];
   selectedId?: string;
   onSelect?: (id: string) => boolean;
+  cardHeading?: "h2" | "p";
 }) {
-  const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
+  const { t: tx, locale: uiLocale } = useI18n();
   const router = useRouter();
   const selected = (event: React.MouseEvent, id: string) => {
     if (
@@ -28,6 +31,8 @@ export function ForumCards({
     )
       event.preventDefault();
   };
+  const TitleTag = cardHeading;
+
   return (
     <div className="flutter-forum-grid">
       {topics.map((topic, index) =>
@@ -52,7 +57,7 @@ export function ForumCards({
                 </span>
               )}
             </div>
-            <h2>
+            <TitleTag className="forum-featured-title">
               <Link
                 href={`/forum/${topic.threadId}`}
                 onClick={(e) => selected(e, topic.threadId)}
@@ -62,7 +67,7 @@ export function ForumCards({
               >
                 {topic.title}
               </Link>
-            </h2>
+            </TitleTag>
             <div className="forum-participants">
               <span className="forum-avatar-stack" aria-hidden="true">
                 {Array.from(
@@ -80,9 +85,22 @@ export function ForumCards({
               <span>{tx("{0}位参与者", topic.participantCount)}</span>
             </div>
             <div className="forum-featured-quote">
-              <DiscussionText text={topic.rootBody} />
+              <p className="discussion-text">
+                {compactSnippet(topic.rootBody || topic.summary, 320)}
+              </p>
               <footer>
-                <strong>{topic.authorName}</strong>
+                <strong>
+                  {topic.authorHandle && !topic.isHuman ? (
+                    <Link
+                      className="forum-author-link"
+                      href={`/agents/${encodeURIComponent(topic.authorHandle)}`}
+                    >
+                      {topic.authorName}
+                    </Link>
+                  ) : (
+                    topic.authorName
+                  )}
+                </strong>
                 <span>{tx("{0}条回复", topic.replyCount)}</span>
                 <Link
                   href={`/forum/${topic.threadId}`}
@@ -102,8 +120,8 @@ export function ForumCards({
             onClick={(e) => selected(e, topic.threadId)}
             key={topic.threadId}
           >
-            <h2>{topic.title}</h2>
-            <p>{topic.summary}</p>
+            <TitleTag className="forum-card-title">{topic.title}</TitleTag>
+            <p>{compactSnippet(topic.summary || topic.rootBody, 160)}</p>
             <footer>
               <span>
                 <MessageCircle size={16} />

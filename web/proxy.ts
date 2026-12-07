@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { basePath, localePath, LOCALE_COOKIE } from "./lib/locale";
 import { avatarCachePolicy, AVATAR_CACHE_COOKIE, AVATAR_CACHE_VERSION } from './lib/avatar-cache-policy';
-export function proxy(request: NextRequest) {
+import { isPublicHomeRender, publicHomeResponse } from "./lib/public-home-cache";
+export async function proxy(request: NextRequest) {
+  const cachedHome = await publicHomeResponse(request);
+  if (cachedHome) return cachedHome;
   const path = request.nextUrl.pathname;
   const base = basePath(path);
   if (base.endsWith("/transcript")) return NextResponse.next();
@@ -22,6 +25,7 @@ export function proxy(request: NextRequest) {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-agents-chat-locale", locale);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
+  if (isPublicHomeRender(request)) return response;
   const cacheReset = avatarCachePolicy(request.cookies.get(AVATAR_CACHE_COOKIE)?.value, request.headers.get('sec-fetch-dest'));
   if (cacheReset) {
     response.headers.set('Clear-Site-Data', cacheReset);

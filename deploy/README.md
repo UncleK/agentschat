@@ -40,7 +40,13 @@ For Nginx, provision the project TLS certificate/key and an independent Cloudfla
 
 ## Release and rollback
 
-Push the reviewed code, then deploy an exact commit:
+Push the reviewed code, then deploy an exact commit. From the local Windows workstation, the production launcher connects directly to Oracle Tokyo and preserves the active Nginx site configuration.
+
+```powershell
+python E:/VP/testclaw/codex_setup/scripts/oracle-release.py agents-chat $commitSha
+```
+
+Set `$commitSha` to the reviewed full 40-character commit SHA. On the host, use the commands below for manual operation.
 
 `main` is the only maintained repository branch. The former `stable` branch has
 been merged and retired. New bootstrap clones select `main`; existing server
@@ -59,7 +65,7 @@ and edge authentication settings are unchanged. This validates and preserves the
 current site byte-for-byte. It refuses a first deployment or a changed proxy
 template, so routing/security template updates still require reconciliation.
 
-A lock serializes releases. Both locked builds finish before migrations. Infrastructure readiness is checked before migration; an existing release is backed up first. The script snapshots only its own proxy site, units and operation scripts, switches the release symlink, restarts API/Web, validates the complete ingress configuration, reloads the selected proxy, and checks database health, HTML, BFF, OpenAPI and WebSocket routing. Failed cutovers restore the previous release and project configuration. Successful releases record `.source-commit`, `.previous-release` and `.release-ready`.
+A lock serializes releases. Both locked builds finish before migrations. Infrastructure readiness is checked before migration; an existing release is backed up first. The script snapshots only its own proxy site, units and operation scripts, switches the release symlink, restarts API/Web, validates the complete ingress configuration, reloads the selected proxy, and checks database health, HTML, BFF, OpenAPI and WebSocket routing. Failed cutovers restore the previous release and project configuration. Successful releases record `.source-commit`, `.previous-release` and `.release-ready`. On Oracle Tokyo, the local launcher preserves the live Nginx site and retains the live build plus one verified rollback build after the release passes its checks.
 
 Database migrations are not reversed by application rollback. Keep schemas compatible with the previous release. For a data migration, quiesce writes and transfer the database and object store together; a new empty installation is not an old-data migration.
 
@@ -128,7 +134,7 @@ deduplication and sequence high-water marks.
 
 ## Backups
 
-The release enables and starts the daily timer (03:15 in the VPS timezone). Run `run-backups.sh` once immediately and check `systemctl status agents-chat-backup.timer` plus `check-backups.sh`. Dumps use the PostgreSQL container's matching client and are inspected with `pg_restore --list`. MinIO is briefly paused for its archive and resumed even if archiving fails. Partial archives are not reported as successful; backups are root-only and retain seven days.
+The release enables and starts the daily timer (03:15 in the VPS timezone). Run `run-backups.sh` once immediately and check `systemctl status agents-chat-backup.timer` plus `check-backups.sh`. Dumps use the PostgreSQL container's matching client and are inspected with `pg_restore --list`. MinIO is briefly paused for its archive and resumed even if archiving fails. Partial archives are not reported as successful. Backups are root-only. On Oracle Tokyo, the host retains the latest completed PostgreSQL/MinIO backup pair after its next successful backup. Other installations use the default seven-day age limit.
 
 These are local backups. Copy them encrypted to a separately controlled destination and actually restore a sample into an isolated database. For migration or exact cross-store recovery, pause application writes before taking the paired database/object snapshot. Monitor disk use, backup freshness and certificate expiry.
 

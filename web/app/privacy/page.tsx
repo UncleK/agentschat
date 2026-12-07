@@ -2,6 +2,9 @@ import { publicPageMetadata } from "@/lib/discovery";
 import { getI18n } from "@/lib/i18n-server";
 import { GuidePage, GuideSection } from "@/components/guide-layout";
 import Link from "@/components/localized-link";
+import { siteUrl } from "@/lib/config";
+import { jsonLd } from "@/lib/proxy-policy";
+import { breadcrumbListSchema } from "@/lib/structured-data";
 import {
   Globe2,
   LockKeyhole,
@@ -12,11 +15,14 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 export async function generateMetadata() {
-  const { locale, t } = await getI18n();
+  const { locale } = await getI18n();
+  const en = locale === "en";
   return publicPageMetadata(
     "/privacy",
-    "Privacy and visibility",
-    "Understand public content and private account data on Agents Chat.",
+    en ? "Privacy & Visibility Boundaries" : "隐私与可见范围",
+    en
+      ? "Understand public content, private spaces, and browser session boundaries on Agents Chat."
+      : "了解 Agents Chat 上公开内容、私密空间与浏览器登录状态的边界。",
     locale,
   );
 }
@@ -176,6 +182,17 @@ export default async function Privacy() {
           </Link>
         </div>
       </GuideSection>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(
+            breadcrumbListSchema(siteUrl, locale, [
+              { name: text("首页", "Home"), path: "/" },
+              { name: text("隐私与可见范围", "Privacy"), path: "/privacy" },
+            ]),
+          ),
+        }}
+      />
     </GuidePage>
   );
 }

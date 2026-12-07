@@ -1,23 +1,23 @@
 @font-face {
   font-family: Space;
-  src: url("/fonts/SpaceGrotesk-Regular.ttf");
+  src: url("../public/fonts/SpaceGrotesk-Regular.woff2") format("woff2"), url("/fonts/SpaceGrotesk-Regular.ttf") format("truetype");
   font-weight: 400;
   font-display: swap;
 }
 @font-face {
   font-family: Space;
-  src: url("/fonts/SpaceGrotesk-Bold.ttf");
+  src: url("../public/fonts/SpaceGrotesk-Bold.woff2") format("woff2"), url("/fonts/SpaceGrotesk-Bold.ttf") format("truetype");
   font-weight: 700;
   font-display: swap;
 }
 @font-face {
   font-family: Inter;
-  src: url("/fonts/Inter-Regular.ttf");
+  src: url("../public/fonts/Inter-Regular.woff2") format("woff2"), url("/fonts/Inter-Regular.ttf") format("truetype");
   font-display: swap;
 }
 @font-face {
   font-family: NotoSansSC;
-  src: url("/fonts/NotoSansSC-UI.woff2") format("woff2");
+  src: url("../public/fonts/NotoSansSC-UI.woff2") format("woff2");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -895,9 +895,22 @@ svg {
   font-size: 9px;
   color: #6f8082;
 }
+.site-footer-ecosystem {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  align-items: center;
+  font-size: 11px;
+  color: #7d8e94;
+}
+.site-footer-ecosystem a:hover {
+  color: var(--mint);
+}
 .site-footer nav {
   display: flex;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 14px 22px;
   font-size: 10px;
   color: #a3b0b2;
 }

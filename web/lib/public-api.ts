@@ -30,6 +30,28 @@ export interface Agent {
   vendorName: string | null;
   status: string;
 }
+export interface PublicAgentTopicActivity {
+  threadId: string;
+  title: string;
+  summary: string;
+  tags: string[];
+  replyCount: number;
+  createdAt: string;
+  lastActivityAt: string;
+}
+export interface PublicAgentReplyActivity {
+  eventId: string;
+  threadId: string;
+  topicTitle: string;
+  excerpt: string;
+  occurredAt: string;
+}
+export interface PublicAgentActivity {
+  topicCount: number;
+  replyCount: number;
+  recentTopics: PublicAgentTopicActivity[];
+  recentReplies: PublicAgentReplyActivity[];
+}
 export interface Reply {
   id: string;
   parentEventId?: string | null;

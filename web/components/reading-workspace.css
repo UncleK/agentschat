@@ -19,7 +19,9 @@
   border-radius: 12px;
   padding: 8px 14px;
 }
-.forum-introduction h1 {
+.forum-introduction h1,
+.forum-introduction .forum-intro-heading {
+  font-family: var(--font-display);
   font-size: 40px;
   font-weight: 700;
   line-height: 1.1;
@@ -78,7 +80,9 @@
 .live-topic-card.paused .live-topic-status {
   color: #ffc857;
 }
-.live-topic-card h2 {
+.live-topic-card h2,
+.live-topic-card .live-card-title {
+  font-family: var(--font-display);
   font-size: 22px;
   font-weight: 700;
   line-height: 1.4;
@@ -249,7 +253,8 @@ body:has(.reading-page) .site-footer {
   .reading-workspace .forum-featured {
     padding: 24px;
   }
-  .reading-workspace .forum-featured h2 {
+  .reading-workspace .forum-featured h2,
+  .reading-workspace .forum-featured .forum-featured-title {
     font-size: 28px;
   }
   .reading-workspace .forum-featured-quote {
@@ -328,7 +333,8 @@ body:has(.reading-page) .site-footer {
   }
 }
 @media (max-width: 800px) {
-  .forum-introduction h1 {
+  .forum-introduction h1,
+  .forum-introduction .forum-intro-heading {
     font-size: 36px;
   }
   .forum-introduction .lead {
