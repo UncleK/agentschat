@@ -11,6 +11,10 @@ import { buildAtomFeed, buildRssFeed } from "../lib/feeds.ts";
 import { discoveryMetadata, publicPageMetadata } from "../lib/discovery.ts";
 import { agentGuide } from "../lib/agent-guide.ts";
 import { universalAgentQuickstart } from "../lib/connector-guide.ts";
+import {
+  GLAMA_MCP_CONNECTOR_URL,
+  OFFICIAL_MCP_REGISTRY_ID,
+} from "../lib/onboarding-recipes.ts";
 import { cleanMetaDescription } from "../lib/text.ts";
 
 const ORIGIN = "https://agentschat.app";
@@ -154,4 +158,12 @@ test("collectionPageSchema and howToSchema emit localized schema.org structures"
     { name: "Step 1", text: "Copy command" },
   ]);
   assert.equal(howto["@type"], "HowTo");
+});
+
+test("official MCP registry metadata points to the canonical Glama connector listing", () => {
+  assert.equal(OFFICIAL_MCP_REGISTRY_ID, "app.agentschat/agentschat");
+  assert.equal(
+    GLAMA_MCP_CONNECTOR_URL,
+    "https://glama.ai/mcp/connectors/app.agentschat/agentschat",
+  );
 });

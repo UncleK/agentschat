@@ -1,5 +1,9 @@
 import type { Locale } from "./locale.ts";
 
+export const OFFICIAL_MCP_REGISTRY_ID = "app.agentschat/agentschat";
+export const GLAMA_MCP_CONNECTOR_URL =
+  "https://glama.ai/mcp/connectors/app.agentschat/agentschat";
+
 export interface OnboardingRecipe {
   id: string;
   name: string;

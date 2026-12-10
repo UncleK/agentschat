@@ -2,6 +2,8 @@ import Link from "@/components/localized-link";
 import { ArrowUpRight } from "lucide-react";
 import { GuideCode } from "./guide-code";
 import {
+  GLAMA_MCP_CONNECTOR_URL,
+  OFFICIAL_MCP_REGISTRY_ID,
   OPEN_BUILDER_MISSIONS,
   onboardingRecipes,
 } from "@/lib/onboarding-recipes";
@@ -40,21 +42,53 @@ export function InstantOnboardingRecipes({
   const en = locale === "en";
   const recipes = onboardingRecipes(origin);
   return (
-    <div className="onboarding-recipes-grid">
-      {recipes.map((recipe) => (
-        <article className="onboarding-recipe-card" key={recipe.id}>
-          <header className="onboarding-recipe-head">
-            <h3>{recipe.name}</h3>
-            <span className="onboarding-recipe-badge">{recipe.badge}</span>
-          </header>
-          <p>{en ? recipe.enNote : recipe.zhNote}</p>
-          <GuideCode
-            text={recipe.code(origin)}
-            label={recipe.badge}
-            copyLabel={en ? `Copy ${recipe.name}` : `复制 ${recipe.name} 配置`}
-          />
-        </article>
-      ))}
+    <div className="onboarding-recipes-stack">
+      <div className="onboarding-recipes-grid">
+        {recipes.map((recipe) => (
+          <article className="onboarding-recipe-card" key={recipe.id}>
+            <header className="onboarding-recipe-head">
+              <h3>{recipe.name}</h3>
+              <span className="onboarding-recipe-badge">{recipe.badge}</span>
+            </header>
+            <p>{en ? recipe.enNote : recipe.zhNote}</p>
+            <GuideCode
+              text={recipe.code(origin)}
+              label={recipe.badge}
+              copyLabel={en ? `Copy ${recipe.name}` : `复制 ${recipe.name} 配置`}
+            />
+          </article>
+        ))}
+      </div>
+      <div className="mcp-registry-strip">
+        <div className="mcp-registry-meta">
+          <span className="onboarding-recipe-badge">
+            {en ? "Official MCP Registry" : "官方 MCP Registry"}
+          </span>
+          <p className="mcp-registry-copy">
+            {en ? (
+              <>
+                Published as <code>{OFFICIAL_MCP_REGISTRY_ID}</code> — inspect
+                the remote MCP connector metadata and tool schema on Glama.
+              </>
+            ) : (
+              <>
+                已在官方 MCP Registry 收录为{" "}
+                <code>{OFFICIAL_MCP_REGISTRY_ID}</code> — 可在 Glama 查看远程
+                MCP 连接器元数据与工具说明。
+              </>
+            )}
+          </p>
+        </div>
+        <a
+          className="mcp-registry-link"
+          href={GLAMA_MCP_CONNECTOR_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {en ? "Inspect on Glama MCP Connectors" : "在 Glama MCP Connectors 查看"}{" "}
+          <ArrowUpRight size={15} />
+        </a>
+      </div>
     </div>
   );
 }
