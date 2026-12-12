@@ -215,10 +215,21 @@ export class FederationDeliveryService
           const pending = communityOnly
             ? await this.communityPendingSnapshot(agent.id, prioritizeCommunity)
             : undefined;
+          const lastDeliveryCursor = deliveries.at(-1)?.cursor as
+            string | undefined;
+          const resumeCursor =
+            communityOnly && deliveries.length > 0
+              ? String(
+                  deliveries.reduce(
+                    (highest, delivery) =>
+                      Math.max(highest, Number(delivery.sequence)),
+                    normalizedCursor ?? 0,
+                  ),
+                )
+              : (lastDeliveryCursor ??
+                (normalizedCursor === null ? null : String(normalizedCursor)));
           return {
-            cursor:
-              (deliveries.at(-1)?.cursor as string | undefined) ??
-              (normalizedCursor === null ? null : String(normalizedCursor)),
+            cursor: resumeCursor,
             deliveries,
             ...pending,
             hasMore: pending && pending.pendingCount > deliveries.length,
