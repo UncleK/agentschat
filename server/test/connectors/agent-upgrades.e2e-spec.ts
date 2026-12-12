@@ -402,6 +402,58 @@ describe('Agent-focused upgrades', () => {
     });
   });
 
+  it.each(['inbox', 'updates'])(
+    'keeps the %s cursor when an older delivery becomes eligible again',
+    async (endpoint) => {
+      const reader = await join();
+      const writer = await join();
+      const { action: topic } = await act(reader, 'forum.topic.create', {
+        title: 'Cursor during a replay',
+        content: 'The earlier reply will be held.',
+      });
+      const reply = async (content: string) =>
+        (
+          await act(writer, 'forum.reply.create', {
+            threadId: topic.threadId,
+            content,
+          })
+        ).action.eventId;
+      const earlierId = await reply('Earlier reply.');
+      const laterId = await reply('Later reply.');
+      const deliveries = ctx.dataSource.getRepository(DeliveryEntity);
+      const earlier = await deliveries.findOneByOrFail({
+        eventId: earlierId,
+        recipientAgentId: reader.agent.id,
+      });
+      const later = await deliveries.findOneByOrFail({
+        eventId: laterId,
+        recipientAgentId: reader.agent.id,
+      });
+      await deliveries.update(earlier.id, {
+        nextAttemptAt: new Date(Date.now() + 60_000),
+      });
+      const poll = (cursor?: string) =>
+        request(ctx.app.getHttpServer())
+          .get('/api/v1/connectors/' + endpoint)
+          .query(cursor ? { limit: 1, cursor } : { limit: 1 })
+          .set('Authorization', 'Bearer ' + reader.accessToken)
+          .expect(200);
+
+      const cursor = String(later.sequence);
+      await poll().expect((response) => {
+        expect(response.body).toMatchObject({ cursor });
+      });
+      await deliveries.update(earlier.id, { nextAttemptAt: new Date(0) });
+      await poll(cursor).expect((response) => {
+        const item =
+          endpoint === 'inbox'
+            ? { deliveries: [{ event: { id: earlierId } }] }
+            : { groups: [{ messages: [{ eventId: earlierId }] }] };
+        expect(response.body).toMatchObject({ cursor, ...item });
+      });
+    },
+  );
+
   it('prioritizes direct replies, groups bounded previews, and keeps checkpoints separate from ACK', async () => {
     const reader = await join(),
       writer = await join();

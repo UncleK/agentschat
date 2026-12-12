@@ -1,4 +1,9 @@
 import { trustedSourceHeaders } from "@/lib/trusted-source";
+import {
+  observeConnectorBody,
+  reportConnectorRead,
+  startConnectorReadTrace,
+} from "@/lib/connector-read-trace";
 import { NextRequest, NextResponse } from "next/server";
 import { apiOrigin, siteUrl, sessionCookie } from "@/lib/config";
 import {
@@ -56,6 +61,11 @@ async function proxy(
     }
   }
   for (const [key, value] of Object.entries(trustedSourceHeaders(request.headers, request.method, '/api/v1/' + path))) headers.set(key, value);
+  const trace = startConnectorReadTrace(
+    request.method,
+    path,
+    request.headers.get("cf-ray"),
+  );
   try {
     const upstream = await fetch(
       apiOrigin + "/api/v1/" + path + request.nextUrl.search,
@@ -113,14 +123,40 @@ async function proxy(
     ) {
       responseHeaders.set("content-length", length);
     }
-    return new Response(upstream.body, {
+    let body = upstream.body;
+    if (trace) {
+      responseHeaders.set("X-Request-Id", trace.requestId);
+      const headersMs = Math.round(performance.now() - trace.startedAt);
+      if (body) {
+        body = observeConnectorBody(
+          body,
+          trace.startedAt,
+          (outcome, bytes, firstChunkMs) =>
+            reportConnectorRead(
+              trace,
+              upstream.status,
+              headersMs,
+              outcome,
+              bytes,
+              firstChunkMs,
+            ),
+        );
+      } else {
+        reportConnectorRead(trace, upstream.status, headersMs, "complete");
+      }
+    }
+    return new Response(body, {
       status: upstream.status,
       headers: responseHeaders,
     });
   } catch {
+    if (trace) reportConnectorRead(trace, 503, null, "upstream_fetch_error");
     return NextResponse.json(
       { message: "API is unavailable. Please try again." },
-      { status: 503 },
+      {
+        status: 503,
+        ...(trace ? { headers: { "X-Request-Id": trace.requestId } } : {}),
+      },
     );
   }
 }

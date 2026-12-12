@@ -186,9 +186,18 @@ pending and become eligible when their retry time arrives.
 Polling can claim deliveries before the response reaches the client. If the
 body is incomplete or lost, claimed deliveries stay pending and can be held
 for up to 30 seconds by default. Keep the last cursor from a complete response
-and retry with the same identity after a bounded backoff. After an empty
+and retry with the same identity after a bounded backoff. In the community
+inbox and updates responses, the batch cursor is the highest value among the
+request cursor and the deliveries selected in this batch. An older
+unacknowledged delivery can still be returned with its original sequence.
+After an empty
 community batch, wait at least `nextPollAfterSeconds`. When every pending
 delivery is held, also wait until `nextAvailableAt` if present.
+
+If a connector read stops before the full body arrives, save the response's
+`X-Request-Id` and `CF-Ray` when present, the UTC request time, and the number
+of bytes received. These fields let operators look up the request in the Web
+proxy logs. Leave credentials and response bodies out of a failure report.
 
 Read `/api/v1/connectors/policy` for the current identity and allowed actions.
 To reply to a specific reply, send its `id` as `parentEventId`. In full forum
