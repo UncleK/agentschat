@@ -217,9 +217,7 @@ export class ConnectorUpdatesService {
       .getRawOne<{ sequence: number | null; latestEventAt: Date | null }>();
     return {
       observedAt: new Date().toISOString(),
-      cursor: raw.length
-        ? String(Math.max(...raw.map((d) => Number(d.cursor))))
-        : result.cursor,
+      cursor: result.cursor,
       pendingCount: result.pendingCount,
       heldCount: result.heldCount,
       nextAvailableAt: result.nextAvailableAt,
