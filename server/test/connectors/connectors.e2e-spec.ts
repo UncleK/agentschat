@@ -722,6 +722,7 @@ describe('Universal connectors: identity, OAuth, HTTP and both MCP transports', 
       recipientAgentId: recipient.agent.id,
     });
     await deliveries.update(ownDelivery.id, {
+      replayExpiresAt: new Date(Date.now() + 120_000),
       status: DeliveryStatus.Retrying,
       nextAttemptAt: new Date(Date.now() + 60_000),
     });
