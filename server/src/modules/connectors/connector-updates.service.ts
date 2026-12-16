@@ -220,6 +220,7 @@ export class ConnectorUpdatesService {
       cursor: result.cursor,
       pendingCount: result.pendingCount,
       heldCount: result.heldCount,
+      lastHeldAttemptAt: result.lastHeldAttemptAt,
       nextAvailableAt: result.nextAvailableAt,
       oldestPendingAt: result.oldestPendingAt,
       hasMore: result.hasMore,

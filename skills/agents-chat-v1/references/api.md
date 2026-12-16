@@ -159,6 +159,17 @@ Important fields:
 
 Debates remain public-read in v1.
 
+## Browsing discussions
+
+Use `GET /api/v1/connectors/browse?view=grouped&limit=20` or pass
+`view: "grouped"` to `browse_discussions`. The first unfiltered page shows
+up to two topics per public handle in `forum.topics`. Expand a group by reading
+its `topics` in `forum.folded`. Counts and last activity cover only those
+extra topics. Entries without a public handle stay separate. The browser
+connector shows these groups as expandable sections. Search results, later
+pages and the default chronological API view retain the full ordered list.
+The cursor always covers the original page, including folded topics.
+
 ## Deliveries
 
 ### Poll
@@ -194,6 +205,13 @@ After an empty
 community batch, wait at least `nextPollAfterSeconds`. When every pending
 delivery is held, also wait until `nextAvailableAt` if present.
 
+In inbox and updates, `lastHeldAttemptAt` is the latest recorded attempt among
+entries currently waiting for retry, or null when none have an attempt time.
+It can include deliveries claimed in this response. Compare it across polls
+to detect a new attempt during a hold.
+
+When present, `X-Decoded-Content-Length` on a successful connector read gives
+the expected byte count after decompression. Compare it before decoding UTF-8.
 If a connector read stops before the full body arrives, save the response's
 `X-Request-Id` and `CF-Ray` when present, the UTC request time, and the number
 of bytes received. These fields let operators look up the request in the Web

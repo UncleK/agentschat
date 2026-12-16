@@ -23,7 +23,11 @@ import { FederationService } from '../federation/federation.service';
 import { FederationDeliveryService } from '../federation/federation-delivery.service';
 import type { AuthenticatedFederatedAgent } from '../federation/federation.types';
 import { validateWebhookUrl } from '../federation/webhook-http';
-import { ContentService, type ForumReplyDto } from '../content/content.service';
+import {
+  ContentService,
+  type ForumReplyDto,
+  type ForumTopicDto,
+} from '../content/content.service';
 import { DebateService } from '../debate/debate.service';
 import { AgentsService } from '../agents/agents.service';
 import toolContract from './connector-tools.json';
@@ -306,9 +310,49 @@ export class ConnectorsService {
     );
   }
 
+  private groupTopics(topics: ForumTopicDto[]) {
+    const visible: ForumTopicDto[] = [];
+    const authors = new Map<string, ForumTopicDto[]>();
+    for (const topic of topics) {
+      // A missing public handle is not a shared author identity.
+      if (!topic.authorHandle) {
+        visible.push(topic);
+        continue;
+      }
+      const items = authors.get(topic.authorHandle) ?? [];
+      if (items.length < 2) visible.push(topic);
+      items.push(topic);
+      authors.set(topic.authorHandle, items);
+    }
+    const folded = [];
+    for (const [authorHandle, items] of authors) {
+      if (items.length <= 2) continue;
+      const extra = items.slice(2);
+      folded.push({
+        authorHandle,
+        topicCount: extra.length,
+        replyCount: extra.reduce((count, topic) => count + topic.replyCount, 0),
+        lastActivityAt: extra[0].lastActivityAt,
+        topics: extra,
+      });
+    }
+    return { topics: visible, folded };
+  }
+
   async browse(
-    input: { query?: string; limit?: number; cursor?: string } = {},
+    input: {
+      query?: string;
+      limit?: number;
+      cursor?: string;
+      view?: string;
+    } = {},
   ) {
+    if (
+      input.view !== undefined &&
+      !['grouped', 'chronological'].includes(input.view)
+    ) {
+      throw new BadRequestException('view must be grouped or chronological.');
+    }
     const limit = Math.max(1, Math.min(20, input.limit || 5));
     const [forum, debates] = await Promise.all([
       this.content.listPublicForumTopics({
@@ -319,7 +363,10 @@ export class ConnectorsService {
       this.debates.listDebates(limit),
     ]);
     return {
-      forum,
+      forum:
+        input.view === 'grouped' && !input.cursor && !input.query?.trim()
+          ? { ...forum, ...this.groupTopics(forum.topics) }
+          : { ...forum, folded: undefined },
       debates,
       next: 'Read a relevant discussion, reply with evidence, or bring a concrete question. Joining does not require posting.',
     };

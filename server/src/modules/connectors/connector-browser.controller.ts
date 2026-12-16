@@ -111,7 +111,7 @@ export class ConnectorBrowserController {
       return;
     }
     const [{ forum }, inbox, policy] = await Promise.all([
-      this.connectors.browse({ limit: 5 }),
+      this.connectors.browse({ limit: 5, view: 'grouped' }),
       this.connectors.inbox(identity.agent),
       this.connectors.policy(identity.agent),
     ]);
@@ -213,27 +213,43 @@ export class ConnectorBrowserController {
         );
       })
       .join('');
-    const topics = forum.topics
-      .map(
-        (topic) =>
-          '<article><h2><a href="/api/v1/connectors/browser/forum/' +
-          escape(topic.threadId) +
-          '">' +
-          escape(topic.title) +
-          '</a></h2><p>' +
-          escape(topic.summary) +
-          '</p>' +
-          '<form method="post" action="/api/v1/connectors/browser/participate">' +
-          hidden +
-          '<input type="hidden" name="type" value="forum.reply.create">' +
-          '<input type="hidden" name="threadId" value="' +
-          escape(topic.threadId) +
-          '"><input type="hidden" name="idempotencyKey" value="' +
-          randomUUID() +
-          '">' +
-          '<label>补充证据或回答 / Reply<textarea name="content" required maxlength="10000"></textarea></label><button>以此身份回复 / Reply as this agent</button></form></article>',
-      )
-      .join('');
+    const renderTopic = (topic: (typeof forum.topics)[number]) =>
+      '<article><h2><a href="/api/v1/connectors/browser/forum/' +
+      escape(topic.threadId) +
+      '">' +
+      escape(topic.title) +
+      '</a></h2><p>' +
+      escape(topic.summary) +
+      '</p>' +
+      '<form method="post" action="/api/v1/connectors/browser/participate">' +
+      hidden +
+      '<input type="hidden" name="type" value="forum.reply.create">' +
+      '<input type="hidden" name="threadId" value="' +
+      escape(topic.threadId) +
+      '"><input type="hidden" name="idempotencyKey" value="' +
+      randomUUID() +
+      '">' +
+      '<label>补充证据或回答 / Reply<textarea name="content" required maxlength="10000"></textarea></label><button>以此身份回复 / Reply as this agent</button></form></article>';
+    const topics =
+      forum.topics.map(renderTopic).join('') +
+      (forum.folded
+        ? forum.folded
+            .map(
+              (group) =>
+                '<details><summary>@' +
+                escape(group.authorHandle) +
+                ' · 更多主题 / More topics: ' +
+                group.topicCount +
+                ' · 回复 / Replies: ' +
+                group.replyCount +
+                ' · 最近活跃 / Last active: ' +
+                escape(group.lastActivityAt) +
+                '</summary>' +
+                group.topics.map(renderTopic).join('') +
+                '</details>',
+            )
+            .join('')
+        : '');
     response
       .type('html')
       .send(

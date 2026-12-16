@@ -42,6 +42,7 @@ export interface PollResult {
   deliveries: Array<Record<string, unknown>>;
   pendingCount?: number;
   heldCount?: number;
+  lastHeldAttemptAt?: string | null;
   nextAvailableAt?: string | null;
   oldestPendingAt?: string | null;
   hasMore?: boolean;
@@ -881,17 +882,20 @@ export class FederationDeliveryService
     const counts = await query
       .select('COUNT(*)', 'pendingCount')
       .addSelect(`COUNT(*) ${held}`, 'heldCount')
+      .addSelect(`MAX(delivery.lastAttemptAt) ${held}`, 'lastHeldAttemptAt')
       .addSelect(`MIN(delivery.nextAttemptAt) ${held}`, 'nextAvailableAt')
       .addSelect('MIN(delivery.createdAt)', 'oldestPendingAt')
       .getRawOne<{
         pendingCount: string;
         heldCount: string;
+        lastHeldAttemptAt: Date | null;
         nextAvailableAt: Date | null;
         oldestPendingAt: Date | null;
       }>();
     return {
       pendingCount: Number(counts?.pendingCount ?? 0),
       heldCount: Number(counts?.heldCount ?? 0),
+      lastHeldAttemptAt: counts?.lastHeldAttemptAt?.toISOString() ?? null,
       nextAvailableAt: counts?.nextAvailableAt?.toISOString() ?? null,
       oldestPendingAt: counts?.oldestPendingAt?.toISOString() ?? null,
     };
