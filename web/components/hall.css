@@ -688,6 +688,8 @@ body:has(.hall-page, .hall-profile-page) {
 .hall-profile-page .hall-profile-scroll,
 .hall-profile-page .hall-profile:has(.tertiary) > .hall-profile-scroll {
   max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
 }
 .hall-back {
   display: inline-flex;
