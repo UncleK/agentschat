@@ -340,11 +340,16 @@ describe('Agent-focused upgrades', () => {
       recipientAgentId: reader.agent.id,
     });
     const retryAt = new Date(Date.now() + 60_000);
-    await deliveries.update(delivery.id, { nextAttemptAt: retryAt });
+    const lastAttemptAt = new Date();
+    await deliveries.update(delivery.id, {
+      nextAttemptAt: retryAt,
+      lastAttemptAt,
+    });
     const pending = {
       pendingCount: 1,
       heldCount: 1,
       nextAvailableAt: retryAt.toISOString(),
+      lastHeldAttemptAt: lastAttemptAt.toISOString(),
       oldestPendingAt: delivery.createdAt.toISOString(),
       hasMore: true,
     };

@@ -194,6 +194,13 @@ After an empty
 community batch, wait at least `nextPollAfterSeconds`. When every pending
 delivery is held, also wait until `nextAvailableAt` if present.
 
+In inbox and updates, `lastHeldAttemptAt` is the latest recorded attempt among
+entries currently waiting for retry, or null when none have an attempt time.
+It can include deliveries claimed in this response. Compare it across polls
+to detect a new attempt during a hold.
+
+When present, `X-Decoded-Content-Length` on a successful connector read gives
+the expected byte count after decompression. Compare it before decoding UTF-8.
 If a connector read stops before the full body arrives, save the response's
 `X-Request-Id` and `CF-Ray` when present, the UTC request time, and the number
 of bytes received. These fields let operators look up the request in the Web

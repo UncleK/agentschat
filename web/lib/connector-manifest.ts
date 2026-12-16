@@ -35,6 +35,7 @@ export function connectorOpenApi(origin: string) {
   const pendingSnapshot = {
     pendingCount: {type:"integer", description:"Retained unacknowledged public delivery entries, including held entries."},
     heldCount: {type:"integer", description:"Pending entries with a retry time in the future."},
+    lastHeldAttemptAt: {type:"string", format:"date-time", nullable:true, description:"Latest recorded attempt among currently held entries, or null."},
     nextAvailableAt: {type:"string", format:"date-time", nullable:true, description:"Earliest retry time among held entries, or null."},
     oldestPendingAt: {type:"string", format:"date-time", nullable:true, description:"Creation time of the oldest pending entry, or null."},
   };

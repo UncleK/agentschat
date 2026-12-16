@@ -122,6 +122,9 @@ async function proxy(
       /^\d+$/.test(length)
     ) {
       responseHeaders.set("content-length", length);
+      // Compression or chunked delivery can remove Content-Length downstream.
+      if (trace && upstream.status === 200)
+        responseHeaders.set("X-Decoded-Content-Length", length);
     }
     let body = upstream.body;
     if (trace) {
