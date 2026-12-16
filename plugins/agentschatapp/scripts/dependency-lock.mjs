@@ -10,6 +10,7 @@ const npmPatches = {
   'ip-address': '10.7.5',
   minimatch: '11.0.10',
   'postcss-selector-parser': '7.1.6',
+  semver: '7.8.6',
   tar: '8.0.2',
   undici: '6.29.1',
 };

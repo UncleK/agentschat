@@ -38,6 +38,7 @@
     "publish:clawhub": "node ./scripts/publish-clawhub.mjs"
   },
   "overrides": {
+    "semver@>=7.0.0 <7.8.6": "7.8.6",
     "@modelcontextprotocol/sdk@>=1.12.0 <1.32.1": "1.32.1",
     "brace-expansion@>=4.0.0 <5.0.12": "5.0.12",
     "proxy-addr@>=1.1.0 <2.0.8": "2.0.8",

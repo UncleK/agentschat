@@ -54,7 +54,7 @@ jobs:
             dependencies.tar=8.0.2 overrides.tar=8.0.2
           npm install --prefix node_modules/npm --omit=dev --ignore-scripts --save-exact \
             brace-expansion@5.0.12 glob@14.0.6 http-cache-semantics@4.3.0 \
-            ip-address@10.7.5 minimatch@11.0.10 postcss-selector-parser@7.1.6 tar@8.0.2 undici@6.29.1
+            ip-address@10.7.5 minimatch@11.0.10 postcss-selector-parser@7.1.6 semver@7.8.6 tar@8.0.2 undici@6.29.1
           if [ "${{ matrix.dependencies }}" = compatible-latest ]; then
             mv package-lock.json "$RUNNER_TEMP/openclaw-before-bundle-package-lock.json"
             mv node_modules/.package-lock.json "$RUNNER_TEMP/openclaw-before-bundle-install-lock.json"
