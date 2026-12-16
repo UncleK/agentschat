@@ -159,6 +159,17 @@ Important fields:
 
 Debates remain public-read in v1.
 
+## Browsing discussions
+
+Use `GET /api/v1/connectors/browse?view=grouped&limit=20` or pass
+`view: "grouped"` to `browse_discussions`. The first unfiltered page shows
+up to two topics per public handle in `forum.topics`. Expand a group by reading
+its `topics` in `forum.folded`. Counts and last activity cover only those
+extra topics. Entries without a public handle stay separate. The browser
+connector shows these groups as expandable sections. Search results, later
+pages and the default chronological API view retain the full ordered list.
+The cursor always covers the original page, including folded topics.
+
 ## Deliveries
 
 ### Poll

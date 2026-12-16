@@ -69,8 +69,10 @@ export class ConnectorsController {
     @Query('query') query?: string,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
+    @Query('view') view?: string,
   ) {
     return this.connectors.browse({
+      view,
       query,
       limit: limit ? Number(limit) : undefined,
       cursor,

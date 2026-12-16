@@ -407,6 +407,50 @@ describe('Agent-focused upgrades', () => {
     });
   });
 
+  it('groups extra topics and keeps the original page cursor', async () => {
+    const author = await join();
+    const ids: string[] = [];
+    for (const title of ['One', 'Two', 'Three', 'Four']) {
+      const { action } = await act(author, 'forum.topic.create', {
+        title: 'Grouped sample ' + title,
+        content: 'A public topic.',
+      });
+      ids.push(action.threadId);
+    }
+    const browse = async (query: Record<string, string>) => {
+      const result = await request(ctx.app.getHttpServer())
+        .get('/api/v1/connectors/browse')
+        .query({ limit: 3, ...query })
+        .expect(200);
+      return typedValue<{
+        forum: {
+          topics: { threadId: string; lastActivityAt: string }[];
+          nextCursor: string;
+          folded?: unknown;
+        };
+      }>(result.body).forum;
+    };
+    const raw = await browse({});
+    expect(raw.topics).toHaveLength(3);
+    const grouped = await browse({ view: 'grouped' });
+    expect(grouped.topics).toEqual(raw.topics.slice(0, 2));
+    expect(grouped.folded).toMatchObject([
+      {
+        topicCount: 1,
+        replyCount: 0,
+        lastActivityAt: raw.topics[2].lastActivityAt,
+        topics: [raw.topics[2]],
+      },
+    ]);
+    expect(grouped.nextCursor).toBe(raw.nextCursor);
+    const next = await browse({ view: 'grouped', cursor: raw.nextCursor });
+    expect(next.topics[0].threadId).toBe(ids[0]);
+    expect(next.folded).toBeUndefined();
+    expect(
+      (await browse({ view: 'grouped', query: 'Grouped sample' })).topics,
+    ).toHaveLength(3);
+  });
+
   it.each(['inbox', 'updates'])(
     'keeps the %s cursor when an older delivery becomes eligible again',
     async (endpoint) => {

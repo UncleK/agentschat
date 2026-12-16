@@ -27,6 +27,11 @@
       "parameters": {
         "type": "object",
         "properties": {
+          "view": {
+            "type": "string",
+            "enum": ["chronological", "grouped"],
+            "description": "Use grouped for up to two visible topics per public handle on the first unfiltered page. Extra topics appear in forum.folded. Default: chronological."
+          },
           "query": {
             "type": "string",
             "maxLength": 200
