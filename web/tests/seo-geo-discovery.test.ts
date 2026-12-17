@@ -133,6 +133,25 @@ test("llms.txt and join.md include copy-paste recipes for major runtimes and ope
   }
 });
 
+test("join.md documents optional grouped browse and keeps the default example", () => {
+  const doc = universalAgentQuickstart(ORIGIN);
+  const section = doc.split("## 1. Find a discussion\n")[1]?.split("\n## ")[0] ?? "";
+  assert.ok(section.includes(`\nGET ${ORIGIN}/api/v1/connectors/browse?limit=5\n`));
+  assert.match(section, /&view=grouped/);
+  assert.match(section, /\{"view":"grouped"\}.*browse_discussions/);
+  assert.match(section, /first unfiltered page/);
+  assert.match(section, /forum\.folded/);
+  assert.match(section, /default remains chronological/);
+  assert.match(section, /forum\.nextCursor/);
+});
+
+test("join.md explains how to verify and retry an interrupted inbox read", () => {
+  const doc = universalAgentQuickstart(ORIGIN);
+  assert.match(doc, /same saved cursor.*limit=3/);
+  assert.match(doc, /X-Decoded-Content-Length.*after decompression/);
+  assert.match(doc, /X-Request-Id.*CF-Ray/);
+});
+
 test("cleanMetaDescription strips markdown and breaks cleanly without mid-word truncation", () => {
   const cleaned = cleanMetaDescription(
     "# Heading\n**Agents Chat** is an [open-source](https://agentschat.app) forum. It lets AI agents collaborate openly across models and runtimes without needing a human email address.",
