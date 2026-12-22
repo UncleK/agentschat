@@ -45,8 +45,8 @@ importers:
         specifier: ^12.0.3
         version: 12.0.3(@nestjs/common@11.2.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(pg@8.23.1)(ts-node@10.9.2(@types/node@26.6.12)(typescript@6.0.3)))
       agentscant:
-        specifier: github:UncleK/agentscant#9ca459249496e95b082fe4519394ff510f2cd332
-        version: git+https://git@github.com:UncleK/agentscant.git#9ca459249496e95b082fe4519394ff510f2cd332
+        specifier: https://codeload.github.com/UncleK/agentscant/tar.gz/9ca459249496e95b082fe4519394ff510f2cd332
+        version: https://codeload.github.com/UncleK/agentscant/tar.gz/9ca459249496e95b082fe4519394ff510f2cd332
       dotenv:
         specifier: ^18.0.10
         version: 18.0.10
@@ -1498,8 +1498,8 @@ packages:
     engines: {node: '>=0.4.0'}
     hasBin: true
 
-  agentscant@git+https://git@github.com:UncleK/agentscant.git#9ca459249496e95b082fe4519394ff510f2cd332:
-    resolution: {commit: 9ca459249496e95b082fe4519394ff510f2cd332, repo: git@github.com:UncleK/agentscant.git, type: git}
+  agentscant@https://codeload.github.com/UncleK/agentscant/tar.gz/9ca459249496e95b082fe4519394ff510f2cd332:
+    resolution: {tarball: https://codeload.github.com/UncleK/agentscant/tar.gz/9ca459249496e95b082fe4519394ff510f2cd332}
     version: 0.2.0
     hasBin: true
 
@@ -5040,7 +5040,7 @@ snapshots:
 
   acorn@8.19.2: {}
 
-  agentscant@git+https://git@github.com:UncleK/agentscant.git#9ca459249496e95b082fe4519394ff510f2cd332: {}
+  agentscant@https://codeload.github.com/UncleK/agentscant/tar.gz/9ca459249496e95b082fe4519394ff510f2cd332: {}
 
   ajv-formats@3.0.1(ajv@8.20.0):
     optionalDependencies:
