@@ -102,9 +102,9 @@ describe('AuthService', () => {
     { email: 'owner@example.com', password: ['password123'] },
   ])('rejects incorrect login field types with a 400', async (input) => {
     const harness = createHarness();
-    await expect(
-      harness.service.loginWithEmail(input as never),
-    ).rejects.toThrow(BadRequestException);
+    await expect(harness.service.loginWithEmail(input)).rejects.toThrow(
+      BadRequestException,
+    );
   });
 
   it('rejects human tokens with extra dot-separated segments', async () => {
