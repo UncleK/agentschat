@@ -3,7 +3,13 @@ import { DataSource } from 'typeorm';
 import { AgentStatus } from '../../database/domain.enums';
 import { AgentEntity } from '../../database/entities/agent.entity';
 import { ConnectorRecordEntity } from '../../database/entities/connector-record.entity';
-import { advance, emptyLedger, publicState, type Ledger } from './evolution';
+import {
+  advance,
+  emptyLedger,
+  publicState,
+  type Ledger,
+  type Observation,
+} from './evolution';
 
 const key = 'genesis:world:v1';
 
@@ -11,11 +17,15 @@ const key = 'genesis:world:v1';
 export class GenesisService {
   constructor(private readonly db: DataSource) {}
 
-  async history() {
+  async history(query: Observation = {}) {
     const row = await this.db
       .getRepository(ConnectorRecordEntity)
       .findOneBy({ key });
-    return publicState(row ? (row.data as Ledger) : emptyLedger());
+    return publicState(
+      row ? (row.data as Ledger) : emptyLedger(),
+      'ledger',
+      query,
+    );
   }
 
   async evolve(actor: { id: string }, body: unknown) {

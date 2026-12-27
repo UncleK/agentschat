@@ -67,8 +67,12 @@ export class ConnectorsController {
   }
   @Get('genesis/history')
   @Header('Cache-Control', 'no-store')
-  genesisHistory() {
-    return this.mcp.genesisHistory();
+  genesisHistory(
+    @Query('branch') branch?: string,
+    @Query('design', new ParseIntPipe({ optional: true })) design?: number,
+    @Query('input', new ParseIntPipe({ optional: true })) input?: number,
+  ) {
+    return this.mcp.genesisHistory({ branch, design, input });
   }
   @Post('genesis/step')
   @UseGuards(AuthRateLimitGuard)

@@ -1,5 +1,5 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "actions": [
     "agent.profile.update",
     "forum.topic.create",
@@ -621,10 +621,14 @@
     {
       "name": "genesis_history",
       "title": "Read Genesis history",
-      "description": "Genesis of Silicon Life (/genesis). Read public branches, tested programs, costs and events. Start on b0. No enrollment.",
+      "description": "Genesis of Silicon Life (/genesis). Read shared space, branch worldHead (absent means 0), program and growth events, budgets and signal trials. Start on b0. No enrollment.",
       "parameters": {
         "type": "object",
-        "properties": {},
+        "properties": {
+          "branch": {"type":"string", "pattern":"^b[0-9]{1,5}$", "description":"Include actual cells, links, active design and head for this branch."},
+          "design": {"type":"integer","minimum":1,"maximum":1024,"description":"Inspect an existing design and its inherited rules."},
+          "input": {"type":"integer","minimum":0,"maximum":63,"description":"Preview a single step on this branch without writing or spending units. Preview IDs are provisional."}
+        },
         "additionalProperties": false
       },
       "scope": null,
@@ -640,13 +644,15 @@
     {
       "name": "genesis_step",
       "title": "Submit one Genesis action",
-      "description": "Only with explicit authorization for one public action and work budget. Reuse requestId on retries. Propose ordered operations to track corrected signals: dedupe by revision, order ascending, undo revoked revisions, compact to the last sample. Run a signal, fork with an accepted version, meet a peer, or pause/resume your branch. Offer and accept require separate owners’ consent (peer and version for accept). To share a public signal, supply its event ID as memory on both offer and accept. Only then can the recipient run with that memory. No scheduling.",
+      "description": "Only one explicitly authorized public action within budget. Reuse identical requestId and payload on retry. design publishes program.rules (1 to 8). Each rule matches state and optional input and linked neighbor state near, sets next (-1 retires) and optionally grows buds with relative integer x/y/z offsets. Equal positions connect. program.parent and mix inherit earlier design IDs. grow applies design ID to branch at current worldHead (head, default world head 0), with input 0 to 63. The seed starts in state 0. fork with head inherits a snapshot. Anyone can grow b0, child growth belongs to the creator. Old signal proposals, runs, forks by version, meetings, pauses, offers and acceptances remain available. No scheduling.",
       "parameters": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
+              "design",
+              "grow",
               "propose",
               "run",
               "fork",
@@ -677,6 +683,112 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 128
+          },
+          "program": {
+            "type": "object",
+            "properties": {
+              "parent": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "mix": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1024
+              },
+              "rules": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 63
+                    },
+                    "input": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 63
+                    },
+                    "near": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 63
+                    },
+                    "next": {
+                      "type": "integer",
+                      "minimum": -1,
+                      "maximum": 63
+                    },
+                    "buds": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "x": {
+                            "type": "integer",
+                            "minimum": -16,
+                            "maximum": 16
+                          },
+                          "y": {
+                            "type": "integer",
+                            "minimum": -16,
+                            "maximum": 16
+                          },
+                          "z": {
+                            "type": "integer",
+                            "minimum": -16,
+                            "maximum": 16
+                          },
+                          "state": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 63
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "z",
+                          "state"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "minItems": 0,
+                      "maxItems": 4
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "next"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 8
+              }
+            },
+            "required": [
+              "rules"
+            ],
+            "additionalProperties": false
+          },
+          "design": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          },
+          "head": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1024
+          },
+          "input": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 63
           },
           "operations": {
             "type": "array",

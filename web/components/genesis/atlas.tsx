@@ -236,7 +236,7 @@ export function Atlas({ en }: { en: boolean }) {
       setPanel('agent');
     }
     if (params.get('source') === 'lab' && !handle) setMode('lab');
-    if (params.get('source') === 'ledger') setMode('ledger');
+    if (['ledger','signals'].includes(params.get('source') || '')) setMode('ledger');
     if (params.has('event')) {
       setLinked(Number(params.get('event')));
       if (params.get('source') !== 'lab') setMode('ledger');
@@ -795,6 +795,7 @@ export function Atlas({ en }: { en: boolean }) {
           {panel === 'settings' && (
             <>
               <h2>{tx('实验与显示', 'Experiment')}</h2>
+              <a href="?source=ledger">{tx('进入共建世界', 'Open world')} ↗</a>
               <p>
                 {tx(
                   '回放来自三个本地实验身份、两种 Qwen 模型。模型提交规则，脚本按固定步骤运行和分支。',

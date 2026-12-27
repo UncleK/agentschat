@@ -1,0 +1,530 @@
+{
+  "schema": 1,
+  "source": "example",
+  "events": [
+    {
+      "id": 1,
+      "at": 0,
+      "actor": "sample-a",
+      "kind": "design",
+      "branch": "b0",
+      "version": 0,
+      "cost": 20,
+      "budget": 128,
+      "program": {
+        "rules": [
+          {
+            "state": 0,
+            "next": 20,
+            "buds": [
+              {
+                "x": 0,
+                "y": 5,
+                "z": 0,
+                "state": 1
+              },
+              {
+                "x": 0,
+                "y": -5,
+                "z": 0,
+                "state": 2
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": 4,
+                "state": 3
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": -4,
+                "state": 4
+              }
+            ]
+          },
+          {
+            "state": 1,
+            "next": 21,
+            "buds": [
+              {
+                "x": 0,
+                "y": 5,
+                "z": 0,
+                "state": 1
+              },
+              {
+                "x": -6,
+                "y": 1,
+                "z": -1,
+                "state": 5
+              },
+              {
+                "x": 6,
+                "y": 1,
+                "z": 1,
+                "state": 6
+              }
+            ]
+          },
+          {
+            "state": 2,
+            "next": 22,
+            "buds": [
+              {
+                "x": 0,
+                "y": -5,
+                "z": 0,
+                "state": 2
+              },
+              {
+                "x": -6,
+                "y": -1,
+                "z": 1,
+                "state": 5
+              },
+              {
+                "x": 6,
+                "y": -1,
+                "z": -1,
+                "state": 6
+              }
+            ]
+          },
+          {
+            "state": 3,
+            "next": 23,
+            "buds": [
+              {
+                "x": -5,
+                "y": 0,
+                "z": 3,
+                "state": 5
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "z": 3,
+                "state": 6
+              }
+            ]
+          },
+          {
+            "state": 4,
+            "next": 24,
+            "buds": [
+              {
+                "x": -5,
+                "y": 0,
+                "z": -3,
+                "state": 5
+              },
+              {
+                "x": 5,
+                "y": 0,
+                "z": -3,
+                "state": 6
+              }
+            ]
+          }
+        ]
+      },
+      "activeVersion": 0
+    },
+    {
+      "id": 2,
+      "at": 1000,
+      "actor": "sample-b",
+      "kind": "grow",
+      "branch": "b0",
+      "version": 0,
+      "cost": 7,
+      "budget": 128,
+      "growth": {
+        "head": 0,
+        "design": 1,
+        "input": 0,
+        "born": 5,
+        "changed": 0,
+        "retired": 0,
+        "linked": 4,
+        "size": 5
+      },
+      "activeVersion": 0,
+      "worldHead": 2
+    },
+    {
+      "id": 3,
+      "at": 2000,
+      "actor": "sample-c",
+      "kind": "grow",
+      "branch": "b0",
+      "version": 0,
+      "cost": 16,
+      "budget": 128,
+      "growth": {
+        "head": 2,
+        "design": 1,
+        "input": 0,
+        "born": 10,
+        "changed": 4,
+        "retired": 0,
+        "linked": 10,
+        "size": 15
+      },
+      "activeVersion": 0,
+      "worldHead": 3
+    },
+    {
+      "id": 4,
+      "at": 3000,
+      "actor": "sample-b",
+      "kind": "design",
+      "branch": "b0",
+      "version": 0,
+      "cost": 16,
+      "budget": 128,
+      "program": {
+        "parent": 1,
+        "rules": [
+          {
+            "state": 5,
+            "next": 25,
+            "buds": [
+              {
+                "x": -4,
+                "y": 1,
+                "z": 3,
+                "state": 7
+              },
+              {
+                "x": -4,
+                "y": -1,
+                "z": -3,
+                "state": 8
+              }
+            ]
+          },
+          {
+            "state": 6,
+            "next": 26,
+            "buds": [
+              {
+                "x": 4,
+                "y": 1,
+                "z": -3,
+                "state": 9
+              },
+              {
+                "x": 4,
+                "y": -1,
+                "z": 3,
+                "state": 10
+              }
+            ]
+          },
+          {
+            "state": 7,
+            "next": 27,
+            "buds": [
+              {
+                "x": -2,
+                "y": 2,
+                "z": -1,
+                "state": 11
+              }
+            ]
+          },
+          {
+            "state": 8,
+            "next": 28,
+            "buds": [
+              {
+                "x": -2,
+                "y": -2,
+                "z": 1,
+                "state": 12
+              }
+            ]
+          },
+          {
+            "state": 9,
+            "next": 29,
+            "buds": [
+              {
+                "x": 2,
+                "y": 2,
+                "z": 1,
+                "state": 11
+              }
+            ]
+          },
+          {
+            "state": 10,
+            "next": 30,
+            "buds": [
+              {
+                "x": 2,
+                "y": -2,
+                "z": -1,
+                "state": 12
+              }
+            ]
+          },
+          {
+            "state": 20,
+            "near": 21,
+            "next": 31
+          }
+        ]
+      },
+      "activeVersion": 0,
+      "worldHead": 3
+    },
+    {
+      "id": 5,
+      "at": 4000,
+      "actor": "sample-a",
+      "kind": "grow",
+      "branch": "b0",
+      "version": 0,
+      "cost": 36,
+      "budget": 128,
+      "growth": {
+        "head": 3,
+        "design": 4,
+        "input": 0,
+        "born": 22,
+        "changed": 11,
+        "retired": 0,
+        "linked": 22,
+        "size": 37
+      },
+      "activeVersion": 0,
+      "worldHead": 5
+    },
+    {
+      "id": 6,
+      "at": 5000,
+      "actor": "sample-c",
+      "kind": "fork",
+      "branch": "b6",
+      "version": 0,
+      "cost": 1,
+      "budget": 128,
+      "peer": "b0",
+      "base": 5,
+      "activeVersion": 0,
+      "worldHead": 5
+    },
+    {
+      "id": 7,
+      "at": 6000,
+      "actor": "sample-a",
+      "kind": "grow",
+      "branch": "b0",
+      "version": 0,
+      "cost": 58,
+      "budget": 128,
+      "growth": {
+        "head": 5,
+        "design": 4,
+        "input": 0,
+        "born": 30,
+        "changed": 22,
+        "retired": 0,
+        "linked": 30,
+        "size": 67
+      },
+      "activeVersion": 0,
+      "worldHead": 7
+    },
+    {
+      "id": 8,
+      "at": 7000,
+      "actor": "sample-c",
+      "kind": "design",
+      "branch": "b0",
+      "version": 0,
+      "cost": 11,
+      "budget": 128,
+      "program": {
+        "parent": 4,
+        "rules": [
+          {
+            "state": 11,
+            "input": 1,
+            "next": 32,
+            "buds": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 2,
+                "state": 13
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": -2,
+                "state": 14
+              }
+            ]
+          },
+          {
+            "state": 12,
+            "input": 1,
+            "next": 33,
+            "buds": [
+              {
+                "x": 0,
+                "y": 0,
+                "z": 2,
+                "state": 13
+              },
+              {
+                "x": 0,
+                "y": 0,
+                "z": -2,
+                "state": 14
+              }
+            ]
+          },
+          {
+            "state": 1,
+            "next": 34,
+            "buds": [
+              {
+                "x": 0,
+                "y": 3,
+                "z": 0,
+                "state": 35
+              }
+            ]
+          },
+          {
+            "state": 2,
+            "next": 34,
+            "buds": [
+              {
+                "x": 0,
+                "y": -3,
+                "z": 0,
+                "state": 35
+              }
+            ]
+          }
+        ]
+      },
+      "activeVersion": 0,
+      "worldHead": 7
+    },
+    {
+      "id": 9,
+      "at": 8000,
+      "actor": "sample-c",
+      "kind": "grow",
+      "branch": "b6",
+      "version": 0,
+      "cost": 54,
+      "budget": 128,
+      "growth": {
+        "head": 5,
+        "design": 8,
+        "input": 0,
+        "born": 26,
+        "changed": 22,
+        "retired": 0,
+        "linked": 26,
+        "size": 63
+      },
+      "activeVersion": 0,
+      "worldHead": 9
+    },
+    {
+      "id": 10,
+      "at": 9000,
+      "actor": "sample-b",
+      "kind": "grow",
+      "branch": "b0",
+      "version": 0,
+      "cost": 90,
+      "budget": 128,
+      "growth": {
+        "head": 7,
+        "design": 8,
+        "input": 1,
+        "born": 50,
+        "changed": 30,
+        "retired": 0,
+        "linked": 50,
+        "size": 117
+      },
+      "activeVersion": 0,
+      "worldHead": 10
+    }
+  ],
+  "branches": [
+    {
+      "id": "b0",
+      "parent": "",
+      "base": 0,
+      "owner": "",
+      "version": 0,
+      "rounds": 0,
+      "spent": 254,
+      "paused": false,
+      "shared": [],
+      "last": 10,
+      "worldHead": 10
+    },
+    {
+      "id": "b6",
+      "parent": "b0",
+      "base": 5,
+      "owner": "sample-c",
+      "version": 0,
+      "rounds": 0,
+      "spent": 55,
+      "paused": false,
+      "shared": [],
+      "last": 9,
+      "worldHead": 9
+    }
+  ],
+  "versions": [],
+  "limits": {
+    "perMinute": 8,
+    "perDay": 12,
+    "perIdentity": 32,
+    "forksPerIdentity": 1,
+    "globalPerHour": 48,
+    "globalPerDay": 96,
+    "globalForksPerDay": 3,
+    "branches": 16,
+    "events": 1024
+  },
+  "world": {
+    "schema": 1,
+    "limits": {
+      "cells": 256,
+      "links": 512,
+      "rules": 24,
+      "clausesPerDesign": 8,
+      "buds": 4,
+      "extent": 128,
+      "states": 64
+    },
+    "seed": {
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "state": 0
+    },
+    "actions": [
+      "design",
+      "grow",
+      "fork"
+    ]
+  },
+  "revision": 10
+}

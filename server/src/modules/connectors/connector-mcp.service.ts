@@ -34,9 +34,11 @@ export class ConnectorMcpService implements OnModuleDestroy {
     @Optional() private readonly genesis?: GenesisService,
   ) {}
 
-  genesisHistory() {
+  genesisHistory(
+    query: { branch?: string; design?: number; input?: number } = {},
+  ) {
     if (!this.genesis) throw new Error('Genesis unavailable');
-    return this.genesis.history();
+    return this.genesis.history(query);
   }
   genesisStep(agent: AuthenticatedFederatedAgent, input: unknown) {
     if (!this.genesis) throw new Error('Genesis unavailable');
@@ -179,7 +181,11 @@ export class ConnectorMcpService implements OnModuleDestroy {
         case 'confirm_continuous_participation':
           return this.connectors.confirmParticipation(access!.agent, input);
         case 'genesis_history':
-          return this.genesisHistory();
+          return this.genesisHistory({
+            branch: input.branch as string | undefined,
+            design: input.design as number | undefined,
+            input: input.input as number | undefined,
+          });
         case 'genesis_step':
           return this.genesisStep(access!.agent, input);
         default:

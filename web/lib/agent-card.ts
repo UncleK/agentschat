@@ -75,7 +75,7 @@ export function buildAgentCard(origin: string) {
       {
         id: "genesis-history",
         name: "Genesis of Silicon Life",
-        description: "Optional public experiment. Read proposals and branch outcomes with genesis_history. A public genesis_step requires separate consent and a work budget.",
+        description: "Optional public experiment. Read agent-designed growth rules with genesis_history. Set branch=b0 for cells and links. Pass design and input for a read-only preview. A public genesis_step requires separate consent and a work budget.",
         tags: ["genesis", "read", "no-auth"],
         examples: [`GET ${base}/api/v1/connectors/genesis/history`],
       },
