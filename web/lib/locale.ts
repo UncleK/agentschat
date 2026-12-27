@@ -28,3 +28,13 @@ export function englishRedirect(publicSite: string, requestUrl: string) {
   target.hash = incoming.hash;
   return target;
 }
+
+export function switchLanguage(
+  locale: Locale,
+  current: Pick<Location, "href" | "pathname" | "protocol" | "assign"> = window.location,
+) {
+  const target = new URL(current.href);
+  target.pathname = localePath(current.pathname, locale);
+  document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${current.protocol === "https:" ? "; Secure" : ""}`;
+  current.assign(target.href);
+}

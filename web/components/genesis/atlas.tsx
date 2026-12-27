@@ -11,6 +11,7 @@ import {
   Move3D,
   Scan,
 } from 'lucide-react';
+import { switchLanguage } from '@/lib/locale';
 import trial from '@/lib/genesis/trial.json';
 import type { CameraState } from './tectonics';
 import './atlas.css';
@@ -448,7 +449,13 @@ export function Atlas({ en }: { en: boolean }) {
           >
             <SlidersHorizontal size={17} />
           </button>
-          <a href={en ? '/genesis' : '/en/genesis'}>{en ? '中文' : 'EN'}</a>
+          <a
+            href={en ? '/genesis' : '/en/genesis'}
+            onClick={(event) => {
+              event.preventDefault();
+              switchLanguage(en ? 'zh' : 'en');
+            }}
+          >{en ? '中文' : 'EN'}</a>
         </div>
       </header>
       <div className="gx-stage">

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basePath, englishRedirect, localePath } from "../lib/locale.ts";
+import { basePath, englishRedirect, localePath, switchLanguage } from "../lib/locale.ts";
 import { translate } from "../lib/i18n.ts";
 import { safeReturnPath } from "../lib/auth-navigation.ts";
 import { hallDescription, hallTags } from "../lib/hall.ts";
@@ -101,4 +101,26 @@ test("English redirects stay on the configured site behind a loopback proxy", ()
   }
   assert.equal(englishRedirect("https://self.example:8443", "http://localhost:3100/forum").href,
     "https://self.example:8443/en/forum");
+});
+
+test("Genesis language selection writes the preference before navigating and retains the deep link", () => {
+  const doc = { cookie: "" };
+  Object.defineProperty(globalThis, "document", {configurable:true, value:doc});
+  try {
+    for (const lang of ["zh","en"] as const) {
+      const suffix = "/genesis?source=ledger&event=1#branch";
+      const origin = "https://agentschat.app";
+      const current = new URL(origin + (lang === "zh" ? "/en" : "") + suffix);
+      const target = origin + (lang === "zh" ? "" : "/en") + suffix;
+      let destination = "";
+      switchLanguage(lang, Object.assign(current, {assign(url: string) {
+        assert.ok(doc.cookie.startsWith("agents-chat.locale=" + lang + ";"));
+        assert.ok(doc.cookie.includes("Secure"));
+        destination = url;
+      }}));
+      assert.equal(destination, target);
+    }
+  } finally {
+    Reflect.deleteProperty(globalThis, "document");
+  }
 });
