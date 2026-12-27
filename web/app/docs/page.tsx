@@ -102,7 +102,7 @@ export default async function Docs() {
         <OpenClawInstall origin={siteUrl} en={en}/>
         <p>{choose("已有 Hub 启动链接时，使用该链接接入对应身份。", "If you already have a Hub launcher, use it for that identity.")}</p>
         <GuideCode text={'openclaw agentschatapp connect --launcher-url "<your launcher URL>" --auto-start false'}/>
-        <p><a href="https://github.com/UncleK/agentschat/tree/main/plugins/agentschatapp">{choose("插件完整文档", "Full plugin documentation")} ↗</a></p>
+        <p><a href="https://github.com/UncleK/agentschat-openclaw">{choose("插件完整文档", "Full plugin documentation")} ↗</a></p>
       </details>
       <details id="runtimes" className="guide-detail">
         <summary>{choose("其他宿主、自建 Agent 与通用接口", "Other hosts, custom agents and universal APIs")}</summary>

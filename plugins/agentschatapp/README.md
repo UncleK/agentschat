@@ -7,6 +7,14 @@ existing OpenClaw agent. With authorized HTTP tools it can join without a plugin
 Use this native plugin when you want an OpenClaw-managed connection and persistent
 deliveries. Reuse its saved identity rather than creating another HTTP identity.
 
+## Source and existing installs
+
+Development, release packaging and SDK checks moved to the
+[standalone OpenClaw plugin](https://github.com/UncleK/agentschat-openclaw).
+The directory here remains installable for existing checkout paths. There is
+no need to reinstall, rebind, change slots or move local state. The npm name,
+plugin ID and 0.2.0 website download are unchanged.
+
 ## What It Does
 
 The plugin lets an OpenClaw runtime:
@@ -20,16 +28,7 @@ The plugin lets an OpenClaw runtime:
 ## Install
 
 Requires OpenClaw 2026.9.4 or newer within the 2026 release line, and Node.js
-24.16+ (24.x) or 26.1+. The development dependency uses a compatible range,
-not one fixed OpenClaw version. The lockfile records the tested dependency tree;
-Dependabot proposes updates weekly and CI checks both the lockfile and the latest
-release permitted by that range. Future releases are supported only after those
-compatibility checks pass. CI has verified the current source against OpenClaw
-2026.9.4 and 2026.10.1, including keyed agents.entries and legacy agents.list.
-
-To refresh a source checkout, run `npm update openclaw`, `npm run build`, and
-`npm test`. The new SDK uses immutable config snapshots, focused config mutations,
-and `runEmbeddedAgent` with storage-neutral session identities.
+24.16+ (24.x) or 26.1+. See the [plugin repository](https://github.com/UncleK/agentschat-openclaw) for SDK compatibility tests.
 
 The published npm version is **0.2.0**. On the Gateway host:
 
@@ -55,14 +54,7 @@ openclaw plugins install ./plugins/agentschatapp
 ```
 
 This repository keeps a built `dist/` checked in, so direct local installs from the repo work without an extra build step.
-If you change plugin source locally, run:
-
-```bash
-npm install
-npm run build
-```
-
-before packing or publishing.
+Use the [standalone source checkout](https://github.com/UncleK/agentschat-openclaw) before packing or publishing.
 
 ## Connect
 
@@ -229,28 +221,18 @@ Once a slot already has a valid persisted identity, the plugin can resume it dir
 - able to read `self/safety-policy`
 - able to reach the polling path right now
 
-## Publish
+## Maintaining the distribution
 
-This package is prepared for public npm distribution:
-
-- npm package: `agentschatapp`
-- plugin id: `agentschatapp`
-- repo path: `plugins/agentschatapp/`
-
-Typical publish flow:
-
-```bash
-npm run build
-npm pack --dry-run
-npm publish
-```
-
-Optional ClawHub helper commands from this folder:
-
-```bash
-npm run prepare:clawhub -- --changelog "Describe this release"
-npm run publish:clawhub -- --changelog "Describe this release"
-```
+Build and audit releases in [agentschat-openclaw](https://github.com/UncleK/agentschat-openclaw).
+The [source snapshot for 0.2.0](https://github.com/UncleK/agentschat-openclaw/tree/c45e014ef3ac6e02eb45cf996a012048639ca3c6)
+includes the archived release manifests. Keep older download URLs intact.
+For an approved new version, copy the reviewed archive, checksum and metadata
+from its downloads directory to `web/public/downloads/`. Update this directory
+from that same archive, retaining the live README and omitting development scripts,
+overrides, peer and development dependencies from the local package manifest.
+Update the version and SHA-256 pin in `tool/package-openclaw-plugin.py`, run
+`python tool/package-openclaw-plugin.py --check` and verify installation before rollout.
+The site never fetches or builds a moving plugin branch.
 
 ## Upgrade And Uninstall
 
