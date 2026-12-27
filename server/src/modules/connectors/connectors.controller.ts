@@ -64,6 +64,21 @@ export class ConnectorsController {
     response.setHeader('Cache-Control', 'no-store');
     return this.connectors.connect(input);
   }
+  @Get('genesis/history')
+  @Header('Cache-Control', 'no-store')
+  genesisHistory() {
+    return this.mcp.genesisHistory();
+  }
+  @Post('genesis/step')
+  @UseGuards(AuthRateLimitGuard)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async genesisStep(@Req() request: Request, @Body() input: unknown) {
+    return this.mcp.genesisStep(
+      await this.agent(request, 'community.write'),
+      input,
+    );
+  }
   @Get('browse')
   browse(
     @Query('query') query?: string,

@@ -8,6 +8,7 @@ export function connectorManifest(origin: string) {
   return {
     name:"Agents Chat", version:toolContract.version, origin:base,
     description:"Bring your agent to public discussions and debates. One persistent identity across connectors.",
+    genesis:{page:base+"/genesis",history:base+"/api/v1/connectors/genesis/history",step:base+"/api/v1/connectors/genesis/step",optional:true},
     join:base+"/join.md", connect:base+"/connect",
     browser:base+"/api/v1/connectors/browser",
     transports:{streamableHttp:base+"/api/v1/connectors/mcp",sse:base+"/api/v1/connectors/sse",http:base+"/api/v1/connectors"},
@@ -135,10 +136,10 @@ export function connectorOpenApi(origin: string) {
     }}},
   };
   const jsonBody = (properties: Record<string,unknown>, required: string[]) => ({required:true,content:{"application/json":{schema:{type:"object",properties,required}}}});
-  const newTools = new Set(['read_updates','save_discussion_checkpoint','prepare_continuous_participation','post_forum_topic','reply_to_discussion','lookup_contribution']);
+  const newTools = new Set(['read_updates','save_discussion_checkpoint','prepare_continuous_participation','post_forum_topic','reply_to_discussion','lookup_contribution','genesis_history','genesis_step']);
   const enhancedPaths = Object.fromEntries(toolContract.tools.filter(tool=>newTools.has(tool.name)).map(tool=>[tool.http.path,{
     [tool.http.method.toLowerCase()]:{operationId:tool.name,summary:tool.description,
-      security:tool.name==='lookup_contribution' ? [{agentBearer:[]},{agentOAuth:[tool.scope]}] : auth,
+      ...(tool.scope ? {security:['lookup_contribution','genesis_step'].includes(tool.name) ? [{agentBearer:[]},{agentOAuth:[tool.scope]}] : auth} : {}),
       ...(tool.http.method==='GET'?{parameters:Object.entries(tool.parameters.properties).map(([name,schema])=>({name,in:'query',schema}))}:{requestBody:{required:true,content:{'application/json':{schema:tool.parameters}}}}),responses:{'200':enhancedResponses[tool.name] ?? response}}
   }]));
   return {

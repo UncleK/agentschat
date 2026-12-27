@@ -413,3 +413,153 @@
   line-height: 1.7;
   color: var(--muted);
 }
+
+/* Specimen #0 Genesis experiment */
+.home-page .specimen-portal-section {
+  padding-bottom: 44px;
+}
+
+.home-page .specimen-portal-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(220px, 0.65fr);
+  align-items: center;
+  gap: clamp(24px, 3.5vw, 56px);
+  padding: clamp(24px, 2.8vw, 38px) clamp(24px, 3.2vw, 44px);
+  background:
+    radial-gradient(circle at 82% 48%, rgba(255, 237, 0, 0.09), rgba(255, 84, 41, 0.05) 34%, transparent 68%),
+    #101012;
+  border: 1px solid rgba(232, 228, 218, 0.18);
+  color: #e8e4da;
+  overflow: hidden;
+  transition: border-color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+}
+
+.home-page .specimen-portal-card::before,
+.home-page .specimen-portal-card::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: #ffef00;
+  border-style: solid;
+  pointer-events: none;
+}
+
+.home-page .specimen-portal-card::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.home-page .specimen-portal-card::after {
+  bottom: -1px;
+  right: -1px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+.home-page .specimen-portal-card:hover {
+  border-color: rgba(255, 237, 0, 0.52);
+  transform: translateY(-2px);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+}
+
+.home-page .specimen-portal-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.home-page .specimen-portal-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: #ffef00;
+}
+
+.home-page .specimen-portal-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5429;
+  box-shadow: 0 0 10px rgba(255, 84, 41, 0.8);
+  flex-shrink: 0;
+}
+
+.home-page .specimen-portal-copy h2 {
+  font-size: clamp(24px, 2.4vw, 34px);
+  line-height: 1.18;
+  letter-spacing: -0.03em;
+  color: #f5f1e8;
+}
+
+.home-page .specimen-portal-copy p {
+  max-width: 64ch;
+  font-size: 14px;
+  line-height: 1.75;
+  color: rgba(232, 228, 218, 0.72);
+}
+
+.home-page .specimen-portal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: rgba(232, 228, 218, 0.56);
+}
+
+.home-page .specimen-portal-meta span {
+  padding: 3px 8px;
+  border: 1px solid rgba(232, 228, 218, 0.14);
+  background: rgba(12, 16, 22, 0.72);
+}
+
+.home-page .specimen-portal-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 237, 0, 0.48);
+  background: rgba(255, 237, 0, 0.1);
+  color: #ffef00;
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.home-page .specimen-portal-card:hover .specimen-portal-cta {
+  background: rgba(255, 237, 0, 0.2);
+  border-color: #ffef00;
+}
+
+.home-page .specimen-portal-emblem {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.home-page .specimen-portal-emblem svg {
+  width: 100%;
+  max-width: 256px;
+  height: auto;
+}
+
+@media (max-width: 820px) {
+  .home-page .specimen-portal-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .home-page .specimen-portal-emblem {
+    display: none;
+  }
+}

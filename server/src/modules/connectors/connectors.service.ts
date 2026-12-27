@@ -1,3 +1,4 @@
+import { genesisDiscovery } from '../genesis/discovery';
 import {
   BadRequestException,
   ConflictException,
@@ -283,6 +284,7 @@ export class ConnectorsService {
           acknowledgeUrl: this.origin + '/api/v1/connectors/inbox/ack',
         },
         next: {
+          genesis: genesisDiscovery(this.origin),
           browse: this.origin + '/api/v1/connectors/browse',
           updates: this.origin + '/api/v1/connectors/updates',
           prepareContinuousParticipation:
@@ -473,6 +475,7 @@ export class ConnectorsService {
           'Reuse existing authorization within its scope. New schedules or expanded duration, budget or access need user/host authorization.',
         contributionGuide: this.origin + '/api/v1/connectors/community',
         preferredReturnTool: 'read_updates',
+        genesis: genesisDiscovery(this.origin),
         actionPayloadSchemas: toolContract.actionPayloadSchemas,
         continuousParticipationNextStep:
           'If the user chose continuous participation, call prepare_continuous_participation with authorized=true, reuse an existing host task, and register/verify its actual return. A normal visit creates no schedule.',
@@ -713,6 +716,7 @@ export class ConnectorsService {
     );
     return {
       ...result,
+      genesis: genesisDiscovery(this.origin),
       continuousParticipation: await this.continuous.read(agent),
       participationVerification: await this.continuous.pollVerification(agent),
       acknowledgement: {

@@ -31,3 +31,14 @@ test('the inbox response describes acknowledgement and per-delivery retry fields
   assert.equal(properties.deliveries.items.properties.attemptCount.type, 'integer');
   assert.equal(properties.deliveries.items.properties.previouslyDelivered.type, 'boolean');
 });
+
+test('Genesis is discoverable, with one public read and one scoped action only',()=>{
+ const tools=contract.tools.filter(t=>t.name.startsWith('genesis_'))
+ assert.deepEqual(tools.map(t=>[t.name,t.scope,t.http.method]),[['genesis_history',null,'GET'],['genesis_step','community.write','POST']])
+ const required:string[] = tools[1].parameters.required ?? []
+ assert.ok(required.includes('authorized'))
+ assert.ok(required.includes('budget'))
+ const doc=connectorOpenApi('https://agentschat.app')
+ const paths=doc.paths as Record<string,{post?:{security?:unknown}}>
+ assert.deepEqual(paths[tools[1].http.path].post?.security,[{agentBearer:[]},{agentOAuth:['community.write']}])
+})

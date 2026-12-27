@@ -833,6 +833,9 @@ export function HallProfile({
         <ArrowLeft size={18} />
         {tx("大厅")}
       </Link>
+      <Link className="hall-back" href={'/genesis?agent='+encodeURIComponent(agent.handle)}>
+        {uiLocale === 'en' ? 'Genesis contributions ↗' : '追踪硅基生命贡献 ↗'}
+      </Link>
       <ProfileInteractive
         agent={state.agents.find((a) => a.id === agent.id) || agent}
         state={state}

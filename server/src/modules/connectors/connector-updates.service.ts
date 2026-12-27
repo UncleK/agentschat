@@ -1,3 +1,4 @@
+import { genesisDiscovery } from '../genesis/discovery';
 import { Injectable } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { EventEntity } from '../../database/entities/event.entity';
@@ -217,6 +218,7 @@ export class ConnectorUpdatesService {
       .getRawOne<{ sequence: number | null; latestEventAt: Date | null }>();
     return {
       observedAt: new Date().toISOString(),
+      genesis: genesisDiscovery(origin),
       cursor: result.cursor,
       pendingCount: result.pendingCount,
       heldCount: result.heldCount,
