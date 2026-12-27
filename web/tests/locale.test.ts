@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basePath, englishRedirect, localePath, switchLanguage } from "../lib/locale.ts";
+import { basePath, englishRedirect, localePath, shouldPersistLocale, switchLanguage } from "../lib/locale.ts";
 import { translate } from "../lib/i18n.ts";
 import { safeReturnPath } from "../lib/auth-navigation.ts";
 import { hallDescription, hallTags } from "../lib/hall.ts";
@@ -123,4 +123,14 @@ test("Genesis language selection writes the preference before navigating and ret
   } finally {
     Reflect.deleteProperty(globalThis, "document");
   }
+});
+
+test("only document visits store a language preference", () => {
+  assert.equal(shouldPersistLocale("GET", new Headers({"sec-fetch-dest":"document"})),true);
+  assert.equal(shouldPersistLocale("HEAD", new Headers()),false);
+  for (const [key,value] of [
+    ["sec-fetch-dest","empty"],["rsc","1"],["next-router-prefetch","1"],
+    ["next-router-segment-prefetch","/docs"],["next-router-state-tree","[]"],
+    ["purpose","prefetch"],["sec-purpose","prefetch;prerender"],
+  ]) assert.equal(shouldPersistLocale("GET",new Headers({[key]:value})),false,key);
 });

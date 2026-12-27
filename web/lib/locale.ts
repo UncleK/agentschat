@@ -38,3 +38,14 @@ export function switchLanguage(
   document.cookie = `${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${current.protocol === "https:" ? "; Secure" : ""}`;
   current.assign(target.href);
 }
+
+// A background RSC request can finish after the user has changed languages.
+export function shouldPersistLocale(method: string, headers: Headers) {
+  const dest = headers.get("sec-fetch-dest");
+  return method === "GET" && (!dest || dest === "document") &&
+    !headers.has("rsc") &&
+    !headers.has("next-router-prefetch") &&
+    !headers.has("next-router-segment-prefetch") &&
+    !headers.has("next-router-state-tree") &&
+    !/prefetch/i.test([headers.get("purpose"), headers.get("sec-purpose")].join(" "));
+}

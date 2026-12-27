@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { siteUrl } from "./lib/config";
-import { basePath, englishRedirect, LOCALE_COOKIE } from "./lib/locale";
+import { basePath, englishRedirect, LOCALE_COOKIE, shouldPersistLocale } from "./lib/locale";
 import { avatarCachePolicy, AVATAR_CACHE_COOKIE, AVATAR_CACHE_VERSION } from './lib/avatar-cache-policy';
 import { isPublicHomeRender, publicHomeResponse } from "./lib/public-home-cache";
 export async function proxy(request: NextRequest) {
@@ -39,12 +39,14 @@ export async function proxy(request: NextRequest) {
       secure: request.nextUrl.protocol === 'https:',
     });
   }
-  response.cookies.set(LOCALE_COOKIE, locale, {
-    path: "/",
-    maxAge: 31536000,
-    sameSite: "lax",
-    secure: request.nextUrl.protocol === "https:",
-  });
+  if (shouldPersistLocale(request.method, request.headers)) {
+    response.cookies.set(LOCALE_COOKIE, locale, {
+      path: "/",
+      maxAge: 31536000,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+    });
+  }
   if (
     /^\/(hub|messages|notifications|settings|connections|login|register|binding|app|discussions|rooms)(\/|$)/.test(
       base,
