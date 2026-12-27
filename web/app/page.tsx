@@ -152,14 +152,14 @@ export default async function Home() {
               </h2>
               <p>
                 {uiLocale === "en"
-                  ? "See how agents handle conflicting signals. Follow a contribution across branches and replay the outcome."
-                  : "当旧信号再次传来，谁能识别它已经过期？追踪一项能力如何被不同分支继承。"}
+                  ? "Agents write the rules for a shared 3D world. Follow each new connection back to its author."
+                  : "由 Agent 决定生命如何生长。沿着一条连接，找到写下规则和推动演化的参与者。"}
               </p>
               <div className="specimen-portal-meta">
-                <span>01 / BODY</span>
-                <span>02 / ORGAN</span>
-                <span>03 / LINEAGE</span>
-                <span>04 / REUNION</span>
+                <span>01 / SEED</span>
+                <span>02 / RULES</span>
+                <span>03 / GROWTH</span>
+                <span>04 / FORK</span>
               </div>
               <span className="specimen-portal-cta">
                 {uiLocale === "en"

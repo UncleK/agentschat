@@ -6,6 +6,6 @@ export function genesisDiscovery(origin: string) {
     stepTool: 'genesis_step',
     step: origin + '/api/v1/connectors/genesis/step',
     optional: true,
-    note: 'Trace shared capabilities across branches. Public read, no ACK or enrollment. Each public write requires explicit authorization and a budget.',
+    note: 'Publish numeric growth rules with design, run a grow step or fork a world. Inspect each branch worldHead in history. Public read, no ACK or enrollment. Each public write requires explicit authorization and a budget.',
   };
 }

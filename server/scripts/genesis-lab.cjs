@@ -30,8 +30,8 @@ function read() {
   return row ? JSON.parse(row.data) : emptyLedger();
 }
 const store = {
-  history() {
-    return publicState(read(), 'lab');
+  history(query) {
+    return publicState(read(), 'lab', query);
   },
   evolve(actor, body) {
     // MCP passes only the authenticated ID. Use the current lab registry,

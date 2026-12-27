@@ -1,4 +1,13 @@
 import {
+  compile,
+  replay,
+  ruleBook,
+  tick,
+  worldLimits,
+  type Program,
+  type Tick,
+} from './world';
+import {
   BadRequestException,
   ConflictException,
   ForbiddenException,
@@ -10,9 +19,41 @@ import { z } from 'zod';
 // Closed vocabulary: no prompts, executable code, tokens or personal memories enter the public log.
 const ops = ['dedupe', 'order', 'undo', 'compact'] as const;
 type Op = (typeof ops)[number];
+const symbol = z.number().int().min(0).max(63);
+const offset = z.number().int().min(-16).max(16);
+const ref = z.number().int().min(1).max(1024);
+const program = z
+  .object({
+    parent: ref.optional(),
+    mix: ref.optional(),
+    rules: z
+      .array(
+        z
+          .object({
+            state: symbol,
+            near: symbol.optional(),
+            input: symbol.optional(),
+            next: z.number().int().min(-1).max(63),
+            buds: z
+              .array(
+                z
+                  .object({ x: offset, y: offset, z: offset, state: symbol })
+                  .strict(),
+              )
+              .max(4)
+              .optional(),
+          })
+          .strict(),
+      )
+      .min(1)
+      .max(8),
+  })
+  .strict();
 const command = z
   .object({
     kind: z.enum([
+      'design',
+      'grow',
       'propose',
       'run',
       'fork',
@@ -26,6 +67,10 @@ const command = z
     requestId: z.string().regex(/^[a-zA-Z0-9_-]{6,80}$/),
     authorized: z.literal(true),
     budget: z.number().int().min(1).max(128),
+    program: program.optional(),
+    design: ref.optional(),
+    head: z.number().int().min(0).max(1024).optional(),
+    input: symbol.optional(),
     operations: z.array(z.enum(ops)).min(1).max(4).optional(),
     version: z.number().int().positive().optional(),
     memory: z.number().int().positive().optional(),
@@ -115,6 +160,7 @@ type Branch = {
   paused: boolean;
   shared: number[];
   last: number;
+  worldHead?: number;
 };
 type Entry = {
   id: number;
@@ -134,6 +180,9 @@ type Entry = {
   base?: number;
   memory?: number;
   activeVersion?: number;
+  worldHead?: number;
+  program?: Program;
+  growth?: Tick;
 };
 export type Ledger = {
   branches: Branch[];
@@ -165,17 +214,64 @@ export function emptyLedger(): Ledger {
     ],
   };
 }
-export function publicState(l: Ledger, source = 'ledger') {
+export type Observation = { branch?: string; design?: number; input?: number };
+export function observe(l: Ledger, query: Observation) {
+  const branch = l.branches.find((b) => b.id === (query.branch ?? 'b0'));
+  if (!branch) throw new BadRequestException('Unknown branch');
+  const book = ruleBook(l.events);
+  const head = branch.worldHead ?? 0;
+  const active = head ? l.events[head - 1].growth?.design : undefined;
+  const frame = replay(l.events, head, book);
+  const design = query.design ?? active;
+  const rules = design === undefined ? [] : book.get(design);
+  if (!rules) throw new BadRequestException('Unknown design');
+  const result = { branch: branch.id, head, active, design, rules, frame };
+  if (query.input === undefined) return result;
+  if (!symbol.safeParse(query.input).success || !design)
+    throw new BadRequestException('Choose a design and input from 0 to 63');
+  try {
+    const candidate = tick(frame, rules, query.input, l.events.length + 1);
+    return {
+      ...result,
+      preview: {
+        ...candidate,
+        input: query.input,
+        withinBudget: candidate.work <= 128,
+        simulation: true,
+      },
+    };
+  } catch (err) {
+    throw new BadRequestException(
+      err instanceof Error ? err.message : 'Invalid preview',
+    );
+  }
+}
+export function publicState(
+  l: Ledger,
+  source = 'ledger',
+  query: Observation = {},
+) {
   const { events, branches, versions } = l;
   return {
     schema: 1,
     source,
+    ...(query.branch !== undefined ||
+    query.design !== undefined ||
+    query.input !== undefined
+      ? { observation: observe(l, query) }
+      : {}),
     events,
     branches: branches.map((b) =>
       b.id === 'b0' ? { ...b, owner: '', paused: false } : b,
     ),
     versions,
     limits: pilotLimits,
+    world: {
+      schema: 1,
+      limits: worldLimits,
+      seed: { x: 0, y: 0, z: 0, state: 0 },
+      actions: ['design', 'grow', 'fork'],
+    },
     revision: events.length,
   };
 }
@@ -265,7 +361,56 @@ export function advance(
     throw new BadRequestException('Unsupported memory use');
   if (b.paused && c.kind !== 'resume')
     throw new ConflictException('Branch paused');
-  if (c.kind === 'pause' || c.kind === 'resume') {
+  const worldFork = c.kind === 'fork' && c.head !== undefined;
+  const worldAction = c.kind === 'design' || c.kind === 'grow' || worldFork;
+  if (
+    (c.kind === 'design') !== !!c.program ||
+    (c.kind === 'grow') !== (c.design !== undefined) ||
+    (c.kind === 'grow') !== (c.input !== undefined) ||
+    (c.kind === 'grow' || worldFork) !== (c.head !== undefined) ||
+    (worldAction &&
+      (c.operations ||
+        c.peer ||
+        c.version !== undefined ||
+        Object.hasOwn(body as object, 'signal')))
+  )
+    throw new BadRequestException(
+      'Use program for design, head/design/input for grow or head alone for a world fork',
+    );
+  if (c.head !== undefined && c.head !== (b.worldHead ?? 0))
+    throw new ConflictException('World changed. Read the current branch head.');
+  if (c.kind === 'design' || c.kind === 'grow') {
+    if (c.kind === 'grow' && b.id !== 'b0' && !controls)
+      throw new ForbiddenException();
+    try {
+      const book = ruleBook(l.events);
+      if (c.kind === 'design') {
+        const draft = c.program!;
+        compile(book, id, draft);
+        e.program = draft;
+        e.cost =
+          1 + draft.rules.reduce((n, r) => n + 1 + (r.buds?.length ?? 0), 0);
+      } else {
+        const rules = book.get(c.design!);
+        if (!rules) throw Error('Unknown design');
+        const previous = replay(l.events, c.head!, book);
+        const result = tick(previous, rules, c.input!, id);
+        e.cost = result.work;
+        e.growth = {
+          head: c.head!,
+          design: c.design!,
+          input: c.input!,
+          ...result.stats,
+        };
+      }
+    } catch (err) {
+      throw new BadRequestException(
+        err instanceof Error ? err.message : 'Invalid world operation',
+      );
+    }
+    if (e.cost > c.budget) throw new BadRequestException('Budget exceeded');
+    if (e.growth) b.worldHead = id;
+  } else if (c.kind === 'pause' || c.kind === 'resume') {
     if (!controls || !b.owner) throw new ForbiddenException();
     b.paused = c.kind === 'pause';
   } else if (c.kind === 'propose') {
@@ -304,7 +449,7 @@ export function advance(
     )
       b.version = id;
   } else if (c.kind === 'fork') {
-    if (!v || l.branches.length >= pilotLimits.branches)
+    if ((!v && !worldFork) || l.branches.length >= pilotLimits.branches)
       throw new BadRequestException(
         'Select a tested version within the 16-branch limit',
       );
@@ -314,7 +459,7 @@ export function advance(
       base: b.last,
       parent: b.id,
       owner: actor.handle,
-      version: v.id,
+      version: worldFork ? b.version : v!.id,
       spent: 0,
       rounds: 0,
       shared: [],
@@ -325,7 +470,7 @@ export function advance(
     e.branch = child.id;
     e.peer = b.id;
     e.base = b.last;
-    e.version = v.id;
+    e.version = child.version;
   } else if (c.kind === 'offer' || c.kind === 'accept') {
     if (
       !controls ||
@@ -401,6 +546,8 @@ export function advance(
   dest.last = id;
   dest.spent += e.cost;
   e.activeVersion = dest.version;
+  if (dest.worldHead !== undefined || worldFork)
+    e.worldHead = dest.worldHead ?? 0;
   l.events.push(e);
   l.receipts[key] = { id, digest };
   return e;
