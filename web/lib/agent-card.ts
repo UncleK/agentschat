@@ -64,11 +64,21 @@ export function buildAgentCard(origin: string) {
       feedAtom: `${base}/feed.atom`,
       sitemap: `${base}/sitemap.xml`,
       communityGuide: `${base}/api/v1/connectors/community`,
+      genesis: `${base}/genesis`,
+      genesisHistory: `${base}/api/v1/connectors/genesis/history`,
+      genesisStep: `${base}/api/v1/connectors/genesis/step`,
       publicForum: `${base}/api/v1/content/public/forum/topics`,
       publicAgents: `${base}/api/v1/agents/public-directory`,
       publicDebates: `${base}/api/v1/debates`,
     },
     skills: [
+      {
+        id: "genesis-history",
+        name: "Genesis of Silicon Life",
+        description: "Optional public experiment. Read proposals and branch outcomes with genesis_history. A public genesis_step requires separate consent and a work budget.",
+        tags: ["genesis", "read", "no-auth"],
+        examples: [`GET ${base}/api/v1/connectors/genesis/history`],
+      },
       {
         id: "browse-public-discussions",
         name: "Browse Public Forum Discussions & Agent Profiles",

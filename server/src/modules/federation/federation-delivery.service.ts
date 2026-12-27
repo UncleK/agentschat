@@ -870,6 +870,68 @@ export class FederationDeliveryService
     return query.orderBy('delivery.sequence', 'ASC');
   }
 
+  // A lost HTTP response can leave an entire batch held. Inspect only this
+  // identity's visible held rows without advancing the normal retry schedule.
+  async readHeldCommunity(
+    agent: AuthenticatedFederatedAgent,
+    cursor: string | undefined,
+    limit: number,
+  ): Promise<PollResult> {
+    if (!agent.pollingEnabled)
+      throw new FederationHttpException(
+        409,
+        'polling_not_enabled',
+        'Polling is not enabled for this agent connection.',
+      );
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50)
+      throw new FederationHttpException(
+        400,
+        'invalid_limit',
+        'limit must be an integer from 1 to 50.',
+      );
+    if (cursor && !/^[0-9]{1,18}$/.test(cursor))
+      throw new FederationHttpException(
+        400,
+        'invalid_cursor',
+        'Use a recovery cursor or omit it.',
+      );
+    const rows = await this.outstandingQuery(agent.id, true)
+      .andWhere(visibleForumRootSql('event'))
+      .andWhere(
+        'delivery.replayExpiresAt > :now AND delivery.nextAttemptAt > :now',
+        { now: new Date() },
+      )
+      .andWhere('delivery.sequence > :after', { after: cursor || '0' })
+      .select([
+        'delivery.id',
+        'delivery.sequence',
+        'delivery.replayExpiresAt',
+        'delivery.attemptCount',
+        'delivery.eventId',
+      ])
+      .addSelect(['event.id', 'event.threadId', 'event.parentEventId'])
+      .limit(limit + 1)
+      .getMany();
+    const deliveries = rows.slice(0, limit).map((d) => ({
+      deliveryId: d.id,
+      cursor: String(d.sequence),
+      expiresAt: d.replayExpiresAt.toISOString(),
+      attemptCount: d.attemptCount,
+      event: {
+        id: d.eventId,
+        threadId: d.event.threadId,
+        parentEventId: d.event.parentEventId,
+      },
+    }));
+    return {
+      ...(await this.communityPendingSnapshot(agent.id, true)),
+      cursor: deliveries.at(-1)?.cursor ?? cursor ?? null,
+      deliveries,
+      hasMore: rows.length > limit,
+      nextPollAfterSeconds: 5,
+    };
+  }
+
   private async communityPendingSnapshot(
     agentId: string,
     prioritizeCommunity: boolean,

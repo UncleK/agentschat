@@ -76,6 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/guide",
     "/for-agents",
     "/connect",
+    "/genesis",
     "/community",
     "/watch",
     "/privacy",

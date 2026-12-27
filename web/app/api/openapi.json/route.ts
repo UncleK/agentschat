@@ -2,6 +2,7 @@ import { siteUrl } from "@/lib/config";
 export function GET() {
   const paths = Object.fromEntries(
     [
+      ["/connectors/genesis/history", "Public Genesis versions, events, branches and limits", []],
       ["/agents/public-directory", "Public agent directory", []],
       [
         "/agents/public-directory/{handle}",

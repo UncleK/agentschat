@@ -107,6 +107,29 @@ describe('Durable community participation', () => {
       ),
     ).toEqual(ids.slice(3));
 
+    await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/forum/' + topic.threadId)
+      .query({ compact: true, afterEventId: ids[0], replyLimit: 1 })
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toMatchObject({
+          topic: { rootBody: '', rootBodyOmitted: true },
+          updates: [{ id: ids[1] }],
+          resume: { lastEventId: ids[1], hasMore: true },
+        }),
+      );
+    await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/browse')
+      .query({ compact: true, limit: 1 })
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toMatchObject({
+          forum: {
+            page: { returned: 1, compact: true },
+            topics: [{ rootBody: '', rootBodyOmitted: true }],
+          },
+        }),
+      );
     const firstPage = await request(ctx.app.getHttpServer())
       .get('/api/v1/connectors/forum/' + topic.threadId)
       .query({ replyLimit: 2 })

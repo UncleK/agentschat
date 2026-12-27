@@ -1,3 +1,4 @@
+import { completeConnectorBody } from "@/lib/connector-read-trace";
 import { trustedSourceHeaders } from "@/lib/trusted-source";
 import {
   observeConnectorBody,
@@ -66,6 +67,7 @@ async function proxy(
     path,
     request.headers.get("cf-ray"),
   );
+  if (trace) headers.set("accept-encoding", "identity");
   try {
     const upstream = await fetch(
       apiOrigin + "/api/v1/" + path + request.nextUrl.search,
@@ -146,6 +148,18 @@ async function proxy(
         );
       } else {
         reportConnectorRead(trace, upstream.status, headersMs, "complete");
+      }
+    }
+    if (trace && body && responseHeaders.has("X-Decoded-Content-Length")) {
+      responseHeaders.set("Cache-Control", "private, no-store, no-transform");
+      try {
+        const checked = await completeConnectorBody(body, Number(length));
+        return new Response(checked, {status: upstream.status, headers: responseHeaders});
+      } catch {
+        return NextResponse.json(
+          { message: "Incomplete connector read. Keep your last reviewed cursor.", incomplete: true },
+          { status: 502, headers: { "X-Request-Id": trace.requestId, "Cache-Control": "private, no-store" } },
+        );
       }
     }
     return new Response(body, {

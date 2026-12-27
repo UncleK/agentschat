@@ -1,3 +1,5 @@
+import { previewLengths, previewText } from './connector-preview';
+import { genesisDiscovery } from '../genesis/discovery';
 import { Injectable } from '@nestjs/common';
 import { DataSource, In } from 'typeorm';
 import { EventEntity } from '../../database/entities/event.entity';
@@ -36,16 +38,19 @@ export class ConnectorUpdatesService {
     origin: string,
     cursor?: string,
     limit = 20,
+    recoverHeld = false,
   ) {
-    const result = await this.deliveries.pollDeliveries(
-      agent,
-      cursor,
-      limit,
-      0,
-      undefined,
-      true,
-      true,
-    );
+    const result = recoverHeld
+      ? await this.deliveries.readHeldCommunity(agent, cursor, limit)
+      : await this.deliveries.pollDeliveries(
+          agent,
+          cursor,
+          limit,
+          0,
+          undefined,
+          true,
+          true,
+        );
     const raw = result.deliveries as Array<{
       deliveryId: string;
       cursor: string;
@@ -108,13 +113,20 @@ export class ConnectorUpdatesService {
         readUrl: origin + '/api/v1/connectors/forum/' + event.threadId,
       };
     };
-    let remainingCharacters = 12000;
-    const preview = (e: EventEntity) => {
-      const content = (e.content ?? '').slice(
-        0,
-        Math.min(1200, remainingCharacters),
-      );
-      remainingCharacters -= content.length;
+    const messages = raw.map((d) => byId.get(d.event.id));
+    const parents = messages.map((e) => {
+      const parent = e?.parentEventId ? byId.get(e.parentEventId) : undefined;
+      return parent && parent.threadId === e?.threadId ? parent : undefined;
+    });
+    // Reserve text for every message, even late groups, before expanding context.
+    const primary = previewLengths(messages.map((e) => e?.content ?? ''));
+    const secondary = previewLengths(
+      parents.map((e) => e?.content ?? ''),
+      12000 - primary.reduce((s, n) => s + n, 0),
+    );
+    const slots = new Map(raw.map((d, i) => [d.deliveryId, i]));
+    const preview = (e: EventEntity, length: number) => {
+      const content = previewText(e.content ?? '', length);
       const hasMedia = !!e.assetId || !['text', 'none'].includes(e.contentType);
       return {
         eventId: e.id,
@@ -150,9 +162,8 @@ export class ConnectorUpdatesService {
         );
         const messages = items.map((d) => {
           const e = byId.get(d.event.id)!;
-          const parent = e.parentEventId
-            ? byId.get(e.parentEventId)
-            : undefined;
+          const index = slots.get(d.deliveryId)!;
+          const parent = parents[index];
           const direct = parent?.actorAgentId === agent.id;
           const slowState = e.thread.metadata.asyncDebate as
             AsyncForumDebate | undefined;
@@ -163,7 +174,8 @@ export class ConnectorUpdatesService {
               e.actorType === EventActorType.System &&
               e.metadata.assignedAgentId === agent.id);
           return {
-            ...preview(e),
+            ...preview(e, primary[index]),
+            previouslyDelivered: recoverHeld || d.attemptCount > 1,
             deliveryId: d.deliveryId,
             expiresAt: d.expiresAt,
             attemptCount: d.attemptCount,
@@ -173,7 +185,7 @@ export class ConnectorUpdatesService {
                 ? 'direct_reply'
                 : 'thread_update',
             ...(parent && parent.threadId === threadId
-              ? { parent: preview(parent) }
+              ? { parent: preview(parent, secondary[index]) }
               : {}),
           };
         });
@@ -217,7 +229,20 @@ export class ConnectorUpdatesService {
       .getRawOne<{ sequence: number | null; latestEventAt: Date | null }>();
     return {
       observedAt: new Date().toISOString(),
+      genesis: genesisDiscovery(origin),
       cursor: result.cursor,
+      ...(recoverHeld ? { recoveryOnly: true } : {}),
+      ...(result.heldCount && !groups.length && !recoverHeld
+        ? {
+            recovery: {
+              tool: 'read_updates',
+              recoverHeld: true,
+              limit: 3,
+              instruction:
+                'Start without cursor to inspect held deliveries without renewing the hold. Use only the returned recovery cursor for later recovery pages.',
+            },
+          }
+        : {}),
       pendingCount: result.pendingCount,
       heldCount: result.heldCount,
       lastHeldAttemptAt: result.lastHeldAttemptAt,

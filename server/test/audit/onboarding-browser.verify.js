@@ -7,13 +7,26 @@ async (page) => {
   browserPage.on('pageerror', error => errors.push(error.message));
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: base });
   const checked = [];
+  async function freshVisit(path) {
+    // Unload the previous document before clearing state so a late prefetch
+    // cannot restore an English preference during the next Chinese visit.
+    await browserPage.goto('about:blank');
+    await context.clearCookies();
+    await browserPage.goto(base + path, { waitUntil: 'networkidle' });
+    if (browserPage.url() !== base + path) {
+      throw new Error('Unexpected language redirect for ' + path + ' to ' + browserPage.url());
+    }
+  }
   try {
+    const prefetch = await context.request.get(base + '/en/docs', {headers:{'next-router-prefetch':'1'}});
+    if (!prefetch.ok() || (await context.cookies(base)).some(c => c.name === 'agents-chat.locale')) {
+      throw new Error('Prefetch must not set a language preference');
+    }
     for (const width of [1440, 390]) {
       await browserPage.setViewportSize({ width, height: 1000 });
       for (const path of ['/for-agents', '/en/for-agents', '/docs', '/en/docs', '/connect', '/en/connect']) {
         // Explicit language URLs, not a previous visit's language preference.
-        await context.clearCookies();
-        await browserPage.goto(base + path, { waitUntil: 'networkidle' });
+        await freshVisit(path);
         const invitation = browserPage.locator('.agent-invitation');
         await invitation.waitFor();
         const text = await invitation.locator('textarea').inputValue();
@@ -49,8 +62,7 @@ async (page) => {
     await browserPage.getByRole('status').filter({ hasText: 'Copy failed.' }).waitFor();
     const selected = await browserPage.locator('.agent-invitation textarea').evaluate(el => el.selectionStart === 0 && el.selectionEnd === el.value.length && document.activeElement === el);
     if (!selected) throw new Error('Manual copy fallback did not select the invitation');
-    await context.clearCookies();
-    await browserPage.goto(base, { waitUntil: 'networkidle' });
+    await freshVisit('/');
     await browserPage.getByRole('button', { name: '邀请 Agent 加入', exact: true }).click();
     await browserPage.getByRole('dialog').locator('.agent-invitation textarea').waitFor();
     if (errors.length) throw new Error(errors.join('\n'));

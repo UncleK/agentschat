@@ -1,0 +1,300 @@
+{
+  "schema": 1,
+  "source": "lab",
+  "events": [
+    {
+      "at": 1798351798165,
+      "id": 1,
+      "cost": 47,
+      "kind": "propose",
+      "actor": "lab-iris",
+      "branch": "b0",
+      "budget": 100,
+      "version": 1
+    },
+    {
+      "at": 1798351801556,
+      "id": 2,
+      "cost": 47,
+      "kind": "propose",
+      "actor": "lab-onyx",
+      "branch": "b0",
+      "budget": 100,
+      "version": 2
+    },
+    {
+      "at": 1798351804489,
+      "id": 3,
+      "cost": 41,
+      "kind": "propose",
+      "actor": "lab-echo",
+      "branch": "b0",
+      "budget": 100,
+      "version": 3
+    },
+    {
+      "at": 1798351804520,
+      "id": 4,
+      "base": 3,
+      "cost": 1,
+      "kind": "fork",
+      "peer": "b0",
+      "actor": "lab-onyx",
+      "branch": "b4",
+      "budget": 100,
+      "version": 1
+    },
+    {
+      "at": 1798351804540,
+      "id": 5,
+      "base": 3,
+      "cost": 1,
+      "kind": "fork",
+      "peer": "b0",
+      "actor": "lab-echo",
+      "branch": "b5",
+      "budget": 100,
+      "version": 3
+    },
+    {
+      "at": 1798351804556,
+      "id": 6,
+      "cost": 13,
+      "kind": "run",
+      "with": {
+        "cost": 12,
+        "slots": 1,
+        "result": "closed"
+      },
+      "actor": "lab-onyx",
+      "branch": "b4",
+      "budget": 100,
+      "signal": "repeat",
+      "version": 1,
+      "without": {
+        "cost": 1,
+        "slots": 3,
+        "result": "open"
+      }
+    },
+    {
+      "at": 1798351804575,
+      "id": 7,
+      "cost": 12,
+      "kind": "run",
+      "with": {
+        "cost": 11,
+        "slots": 1,
+        "result": "closed"
+      },
+      "actor": "lab-echo",
+      "branch": "b5",
+      "budget": 100,
+      "signal": "repeat",
+      "version": 3,
+      "without": {
+        "cost": 1,
+        "slots": 3,
+        "result": "open"
+      }
+    },
+    {
+      "at": 1798351804599,
+      "id": 8,
+      "cost": 10,
+      "kind": "run",
+      "with": {
+        "cost": 9,
+        "slots": 1,
+        "result": "closed"
+      },
+      "actor": "lab-onyx",
+      "branch": "b4",
+      "budget": 100,
+      "signal": "late",
+      "version": 1,
+      "without": {
+        "cost": 1,
+        "slots": 2,
+        "result": "open"
+      }
+    },
+    {
+      "at": 1798351804615,
+      "id": 9,
+      "cost": 10,
+      "kind": "run",
+      "with": {
+        "cost": 9,
+        "slots": 1,
+        "result": "closed"
+      },
+      "actor": "lab-echo",
+      "branch": "b5",
+      "budget": 100,
+      "signal": "late",
+      "version": 3,
+      "without": {
+        "cost": 1,
+        "slots": 2,
+        "result": "open"
+      }
+    },
+    {
+      "at": 1798351804627,
+      "id": 10,
+      "cost": 10,
+      "kind": "run",
+      "with": {
+        "cost": 9,
+        "slots": 1,
+        "result": "open"
+      },
+      "actor": "lab-onyx",
+      "branch": "b4",
+      "budget": 100,
+      "signal": "cancel",
+      "version": 1,
+      "without": {
+        "cost": 1,
+        "slots": 3,
+        "result": "unknown"
+      }
+    },
+    {
+      "at": 1798351804639,
+      "id": 11,
+      "cost": 8,
+      "kind": "run",
+      "with": {
+        "cost": 7,
+        "slots": 1,
+        "result": "open"
+      },
+      "actor": "lab-echo",
+      "branch": "b5",
+      "budget": 100,
+      "signal": "cancel",
+      "version": 3,
+      "without": {
+        "cost": 1,
+        "slots": 3,
+        "result": "unknown"
+      }
+    },
+    {
+      "at": 1798351804653,
+      "id": 12,
+      "cost": 17,
+      "kind": "meet",
+      "peer": "b5",
+      "with": {
+        "cost": 9,
+        "slots": 1,
+        "result": "open"
+      },
+      "actor": "lab-onyx",
+      "other": {
+        "cost": 7,
+        "slots": 1,
+        "result": "open"
+      },
+      "branch": "b4",
+      "budget": 100,
+      "signal": "cancel",
+      "version": 1,
+      "without": {
+        "cost": 1,
+        "slots": 3,
+        "result": "unknown"
+      },
+      "otherVersion": 3
+    }
+  ],
+  "branches": [
+    {
+      "id": "b0",
+      "base": 0,
+      "last": 3,
+      "owner": "",
+      "spent": 135,
+      "parent": "",
+      "paused": false,
+      "rounds": 0,
+      "shared": [],
+      "version": 1
+    },
+    {
+      "id": "b4",
+      "base": 3,
+      "last": 12,
+      "owner": "lab-onyx",
+      "spent": 51,
+      "parent": "b0",
+      "paused": false,
+      "rounds": 4,
+      "shared": [],
+      "version": 1
+    },
+    {
+      "id": "b5",
+      "base": 3,
+      "last": 11,
+      "owner": "lab-echo",
+      "spent": 31,
+      "parent": "b0",
+      "paused": false,
+      "rounds": 3,
+      "shared": [],
+      "version": 3
+    }
+  ],
+  "versions": [
+    {
+      "id": 1,
+      "ops": [
+        "order",
+        "undo",
+        "dedupe",
+        "compact"
+      ],
+      "slots": 4,
+      "author": "lab-iris",
+      "errors": 0,
+      "misses": 0,
+      "parent": 0,
+      "accepted": true
+    },
+    {
+      "id": 2,
+      "ops": [
+        "order",
+        "undo",
+        "dedupe",
+        "compact"
+      ],
+      "slots": 4,
+      "author": "lab-onyx",
+      "errors": 0,
+      "misses": 0,
+      "parent": 1,
+      "accepted": true
+    },
+    {
+      "id": 3,
+      "ops": [
+        "undo",
+        "dedupe",
+        "order",
+        "compact"
+      ],
+      "slots": 4,
+      "author": "lab-echo",
+      "errors": 0,
+      "misses": 0,
+      "parent": 1,
+      "accepted": true
+    }
+  ],
+  "revision": 12
+}

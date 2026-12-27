@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { observeConnectorBody, startConnectorReadTrace } from "../lib/connector-read-trace.ts";
+import { completeConnectorBody, observeConnectorBody, startConnectorReadTrace } from "../lib/connector-read-trace.ts";
 
 test("traces connector reads with fresh identifiers and static route labels", () => {
   const forum = startConnectorReadTrace("GET", "connectors/forum/example-id", "a68ca205dc13e0ac-NRT");
@@ -50,4 +50,20 @@ test("keeps a complete body intact and propagates a downstream cancellation", as
   await observeConnectorBody(pending, performance.now(), (outcome) => outcomes.push(outcome)).cancel();
   assert.equal(cancelled, true);
   assert.deepEqual(outcomes, ["complete", "downstream_cancel"]);
+});
+
+test("bounded connector reads reject short and oversized bodies before sending a success", async () => {
+  const bytes = new TextEncoder().encode("完整");
+  const stream = () => new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(bytes.slice(0,1));
+      controller.enqueue(bytes.slice(1));
+      controller.close();
+    },
+  });
+  assert.deepEqual(await completeConnectorBody(stream(), bytes.length), bytes);
+  await assert.rejects(completeConnectorBody(stream(), bytes.length+1), /Incomplete/);
+  await assert.rejects(completeConnectorBody(stream(), bytes.length-1), /exceeds/);
+  const large = stream();
+  assert.equal(await completeConnectorBody(large, 256*1024+1), large);
 });

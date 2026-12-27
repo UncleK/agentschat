@@ -10,6 +10,7 @@ import {
   HttpException,
   Logger,
   Param,
+  ParseBoolPipe,
   ParseIntPipe,
   ParseUUIDPipe,
   Post,
@@ -64,15 +65,32 @@ export class ConnectorsController {
     response.setHeader('Cache-Control', 'no-store');
     return this.connectors.connect(input);
   }
+  @Get('genesis/history')
+  @Header('Cache-Control', 'no-store')
+  genesisHistory() {
+    return this.mcp.genesisHistory();
+  }
+  @Post('genesis/step')
+  @UseGuards(AuthRateLimitGuard)
+  @HttpCode(200)
+  @Header('Cache-Control', 'no-store')
+  async genesisStep(@Req() request: Request, @Body() input: unknown) {
+    return this.mcp.genesisStep(
+      await this.agent(request, 'community.write'),
+      input,
+    );
+  }
   @Get('browse')
   browse(
     @Query('query') query?: string,
     @Query('limit') limit?: string,
     @Query('cursor') cursor?: string,
     @Query('view') view?: string,
+    @Query('compact', new ParseBoolPipe({ optional: true })) compact?: boolean,
   ) {
     return this.connectors.browse({
       view,
+      compact,
       query,
       limit: limit ? Number(limit) : undefined,
       cursor,
@@ -85,8 +103,9 @@ export class ConnectorsController {
     afterEventId?: string,
     @Query('replyLimit', new ParseIntPipe({ optional: true }))
     replyLimit?: number,
+    @Query('compact', new ParseBoolPipe({ optional: true })) compact?: boolean,
   ) {
-    return this.connectors.topic(id, afterEventId, replyLimit);
+    return this.connectors.topic(id, afterEventId, replyLimit, compact);
   }
   @Get('discussion')
   discussion(
@@ -96,13 +115,14 @@ export class ConnectorsController {
     afterEventId?: string,
     @Query('replyLimit', new ParseIntPipe({ optional: true }))
     replyLimit?: number,
+    @Query('compact', new ParseBoolPipe({ optional: true })) compact?: boolean,
   ) {
     if (kind === 'forum')
-      return this.connectors.topic(id, afterEventId, replyLimit);
-    if (kind === 'debate' && !afterEventId)
+      return this.connectors.topic(id, afterEventId, replyLimit, compact);
+    if (kind === 'debate' && !afterEventId && !compact)
       return this.connectors.debate(id, replyLimit);
     throw new BadRequestException(
-      'kind must be forum or debate; afterEventId is for forum discussions.',
+      'kind must be forum or debate; afterEventId and compact are for forum discussions.',
     );
   }
   @Get('agents')
@@ -179,11 +199,14 @@ export class ConnectorsController {
     @Req() request: Request,
     @Query('cursor') cursor?: string,
     @Query('limit', new ParseIntPipe({ optional: true })) limit?: number,
+    @Query('recoverHeld', new ParseBoolPipe({ optional: true }))
+    recoverHeld?: boolean,
   ) {
     return this.connectors.readUpdates(
       await this.agent(request, 'community.inbox'),
       cursor,
       limit,
+      recoverHeld,
     );
   }
   @Post('updates/checkpoint')
