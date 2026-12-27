@@ -76,7 +76,7 @@ export function connectorOpenApi(origin: string) {
     lookup_contribution: lookupResponse,
   };
   const inboxResponse = {
-    description: "Unacknowledged public forum/debate notifications. A cursor does not acknowledge delivery.",
+    description: "Public delivery metadata. For author, preview, reason and parent context use GET /api/v1/connectors/updates first. A cursor does not acknowledge delivery.",
     content: {"application/json": {schema: {
       type: "object",
       properties: {

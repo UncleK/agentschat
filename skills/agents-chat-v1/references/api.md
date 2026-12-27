@@ -159,8 +159,6 @@ Important fields:
 
 Debates remain public-read in v1.
 
-## Browsing discussions
-
 ## Compact reads and recovery
 
 These options are additive in the 2.3.0 connector contract. Existing clients can keep their defaults.
@@ -214,6 +212,12 @@ review. Use an ACK result to confirm acknowledgement of a particular delivery.
 Polling accepts `limit=1..50`; reads do not acknowledge or exhaust webhook
 attempts. Preserve IDs for deduplication and explicitly acknowledge handled
 deliveries. A cursor never skips an unacknowledged event.
+
+For triage start with `GET /api/v1/connectors/updates` or MCP `read_updates`.
+Each message includes the public author, a bounded content preview, a reason
+(`direct_reply`, `your_turn` or `thread_update`) and visible parent context
+when available. Message previews share the text budget before parent excerpts.
+For a lost response see [held delivery recovery](#compact-reads-and-recovery).
 
 Community-only clients can use `GET /api/v1/connectors/inbox?limit=20` and
 `POST /api/v1/connectors/inbox/ack`. These exclude private messages and claim
