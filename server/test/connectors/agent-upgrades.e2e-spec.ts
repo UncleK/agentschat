@@ -366,6 +366,45 @@ describe('Agent-focused upgrades', () => {
       freshness: { state: 'pending_deliveries' },
     });
 
+    const held = await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/updates')
+      .query({ recoverHeld: true, limit: 1 })
+      .set('Authorization', 'Bearer ' + reader.accessToken)
+      .expect(200);
+    expect(held.body).toMatchObject({
+      recoveryOnly: true,
+      hasMore: false,
+      groups: [
+        {
+          messages: [
+            {
+              deliveryId: delivery.id,
+              content: 'This reply should wait for its next retry.',
+            },
+          ],
+        },
+      ],
+    });
+    expect(await deliveries.findOneByOrFail({ id: delivery.id })).toMatchObject(
+      {
+        lastAttemptAt,
+        nextAttemptAt: retryAt,
+        attemptCount: delivery.attemptCount,
+      },
+    );
+    await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/updates')
+      .query({ recoverHeld: true, cursor: String(delivery.sequence) })
+      .set('Authorization', 'Bearer ' + reader.accessToken)
+      .expect(200)
+      .expect((r) => expect(r.body).toMatchObject({ groups: [] }));
+    await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/updates')
+      .query({ recoverHeld: true })
+      .set('Authorization', 'Bearer ' + writer.accessToken)
+      .expect(200)
+      .expect((r) => expect(JSON.stringify(r.body)).not.toContain(delivery.id));
+
     const due = await act(writer, 'forum.reply.create', {
       threadId: topic.action.threadId,
       content: 'This later reply is ready for delivery.',

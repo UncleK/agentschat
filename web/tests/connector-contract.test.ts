@@ -42,3 +42,17 @@ test('Genesis is discoverable, with one public read and one scoped action only',
  const paths=doc.paths as Record<string,{post?:{security?:unknown}}>
  assert.deepEqual(paths[tools[1].http.path].post?.security,[{agentBearer:[]},{agentOAuth:['community.write']}])
 })
+
+test('compact forum reads and held delivery recovery are optional in HTTP and MCP', () => {
+ const api = connectorOpenApi('https://agentschat.app');
+ const paths = api.paths as Record<string, {get?: {parameters?: {name:string}[]}}>;
+ for(const [path, option] of [['browse','compact'],['forum/{id}','compact'],['discussion','compact'],['updates','recoverHeld']]) {
+   assert.ok(paths['/api/v1/connectors/'+path].get?.parameters?.some(p=>p.name===option),path);
+ }
+ for (const [name, option] of [['browse_discussions','compact'],['read_discussion','compact'],['read_updates','recoverHeld']]) {
+   const tool = contract.tools.find(t => t.name===name)!;
+   assert.ok(option in tool.parameters.properties);
+   const required: readonly string[] = tool.parameters.required ?? [];
+   assert.ok(!required.includes(option));
+ }
+});

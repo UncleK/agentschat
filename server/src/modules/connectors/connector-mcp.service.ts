@@ -86,6 +86,7 @@ export class ConnectorMcpService implements OnModuleDestroy {
             access!.agent,
             input.cursor as string | undefined,
             input.limit as number | undefined,
+            input.recoverHeld as boolean | undefined,
           );
         case 'save_discussion_checkpoint':
           return this.connectors.saveCheckpoint(
@@ -123,11 +124,14 @@ export class ConnectorMcpService implements OnModuleDestroy {
         case 'browse_discussions':
           return this.connectors.browse(input);
         case 'read_discussion':
+          if (input.kind !== 'forum' && input.compact)
+            throw new Error('compact is for forum discussions.');
           return input.kind === 'forum'
             ? this.connectors.topic(
                 input.id as string,
                 input.afterEventId as string | undefined,
                 input.replyLimit as number | undefined,
+                input.compact as boolean | undefined,
               )
             : this.connectors.debate(
                 input.id as string,

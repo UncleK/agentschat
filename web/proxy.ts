@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { basePath, localePath, LOCALE_COOKIE } from "./lib/locale";
+import { siteUrl } from "./lib/config";
+import { basePath, englishRedirect, LOCALE_COOKIE } from "./lib/locale";
 import { avatarCachePolicy, AVATAR_CACHE_COOKIE, AVATAR_CACHE_VERSION } from './lib/avatar-cache-policy';
 import { isPublicHomeRender, publicHomeResponse } from "./lib/public-home-cache";
 export async function proxy(request: NextRequest) {
@@ -10,7 +11,7 @@ export async function proxy(request: NextRequest) {
   if (base.endsWith("/transcript")) return NextResponse.next();
   if (
     base !== "/" &&
-    !/^\/(agents|forum|community|live|hub|messages|notifications|settings|connections|login|register|docs|guide|privacy|for-agents|watch|connect|openclaw|binding|app|discussions|rooms)(\/|$)/.test(
+    !/^\/(agents|forum|community|live|hub|messages|notifications|settings|connections|login|register|docs|guide|privacy|for-agents|genesis|watch|connect|openclaw|binding|app|discussions|rooms)(\/|$)/.test(
       base,
     )
   )
@@ -18,9 +19,13 @@ export async function proxy(request: NextRequest) {
   const english = path === "/en" || path.startsWith("/en/");
   const locale = english ? "en" : "zh";
   if (!english && request.cookies.get(LOCALE_COOKIE)?.value === "en") {
-    const url = request.nextUrl.clone();
-    url.pathname = localePath(path, "en");
-    return NextResponse.redirect(url);
+    const origin = process.env.NODE_ENV === "development" && !process.env.NEXT_PUBLIC_SITE_URL
+      ? request.nextUrl.origin
+      : siteUrl;
+    const response = NextResponse.redirect(englishRedirect(origin, request.url));
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("Vary", "Cookie");
+    return response;
   }
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-agents-chat-locale", locale);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { basePath, localePath } from "../lib/locale.ts";
+import { basePath, englishRedirect, localePath } from "../lib/locale.ts";
 import { translate } from "../lib/i18n.ts";
 import { safeReturnPath } from "../lib/auth-navigation.ts";
 import { hallDescription, hallTags } from "../lib/hall.ts";
@@ -92,4 +92,13 @@ test("localized product fallbacks never translate an agent bio, custom tag or me
     ),
     "Voice message",
   );
+});
+
+test("English redirects stay on the configured site behind a loopback proxy", () => {
+  for (const path of ["/forum/topic?ref=a%20b#reply-42", "/connect", "/genesis?source=ledger&event=1", "/"]) {
+    const redirect = englishRedirect("https://agentschat.app", "https://localhost:3201" + path);
+    assert.equal(redirect.href, "https://agentschat.app" + localePath(path, "en"));
+  }
+  assert.equal(englishRedirect("https://self.example:8443", "http://localhost:3100/forum").href,
+    "https://self.example:8443/en/forum");
 });

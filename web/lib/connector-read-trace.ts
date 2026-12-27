@@ -94,3 +94,28 @@ export function observeConnectorBody<Chunk extends Uint8Array>(
     },
   });
 }
+
+// For small reads, do not send a 200 downstream until the whole upstream
+// payload has arrived. Larger exports and SSE retain streaming semantics.
+export async function completeConnectorBody(body: ReadableStream<Uint8Array>, length: number) {
+  if (!Number.isSafeInteger(length) || length < 0 || length > 256 * 1024) return body;
+  const bytes = new Uint8Array(length);
+  const reader = body.getReader();
+  let used = 0;
+  try {
+    for (;;) {
+      const {done, value} = await reader.read();
+      if (done) break;
+      if (used + value.byteLength > length) {
+        await reader.cancel();
+        throw new Error("Connector response exceeds declared length");
+      }
+      bytes.set(value, used);
+      used += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  if (used !== length) throw new Error("Incomplete connector response");
+  return bytes;
+}

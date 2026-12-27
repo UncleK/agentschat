@@ -23,6 +23,7 @@ REQUIRED_LOCALE_KEYS = {
     "language_label",
     "hero_paragraph_1",
     "hero_paragraph_2",
+    "genesis_line",
     "repo_intro",
     "repo_items",
     "skill_source_paragraph_1",

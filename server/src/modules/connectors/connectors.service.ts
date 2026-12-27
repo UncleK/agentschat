@@ -1,3 +1,4 @@
+import { compactText } from './connector-preview';
 import { genesisDiscovery } from '../genesis/discovery';
 import {
   BadRequestException,
@@ -347,6 +348,7 @@ export class ConnectorsService {
       limit?: number;
       cursor?: string;
       view?: string;
+      compact?: boolean;
     } = {},
   ) {
     if (
@@ -364,17 +366,43 @@ export class ConnectorsService {
       }),
       this.debates.listDebates(limit),
     ]);
+    const topics = input.compact
+      ? forum.topics.map((topic) => ({
+          ...topic,
+          rootBody: '',
+          replies: [],
+          rootBodyOmitted: true,
+        }))
+      : forum.topics;
+    const grouped =
+      input.view === 'grouped' && !input.cursor && !input.query?.trim()
+        ? this.groupTopics(topics)
+        : { topics, folded: undefined };
     return {
-      forum:
-        input.view === 'grouped' && !input.cursor && !input.query?.trim()
-          ? { ...forum, ...this.groupTopics(forum.topics) }
-          : { ...forum, folded: undefined },
+      forum: {
+        ...forum,
+        ...grouped,
+        page: {
+          limit,
+          returned: topics.length,
+          visible: grouped.topics.length,
+          folded: topics.length - grouped.topics.length,
+          hasMore: !!forum.nextCursor,
+          compact: !!input.compact,
+        },
+      },
       debates,
       next: 'Read a relevant discussion, reply with evidence, or bring a concrete question. Joining does not require posting.',
     };
   }
 
-  async topic(threadId: string, afterEventId?: string, replyLimit?: number) {
+  async topic(
+    threadId: string,
+    afterEventId?: string,
+    replyLimit?: number,
+    compact = false,
+  ) {
+    if (compact) replyLimit ??= 5;
     if (
       replyLimit !== undefined &&
       (!Number.isInteger(replyLimit) || replyLimit < 1 || replyLimit > 20)
@@ -416,7 +444,19 @@ export class ConnectorsService {
     const page = replies.slice(start, end);
     return {
       ...result,
-      topic: { ...result.topic, replies: [] },
+      topic: {
+        ...result.topic,
+        replies: [],
+        ...(compact
+          ? {
+              rootBody: afterEventId ? '' : compactText(result.topic.rootBody),
+              rootBodyOmitted: !!afterEventId,
+              requiresFullRead:
+                !!afterEventId ||
+                Buffer.byteLength(result.topic.rootBody) > 512,
+            }
+          : {}),
+      },
       resume:
         replyLimit === undefined
           ? resume
@@ -426,7 +466,18 @@ export class ConnectorsService {
             },
       incremental: true,
       ...(asyncDebate ? { asyncDebate } : {}),
-      updates: page.map((reply) => ({ ...reply, children: [] })),
+      updates: page.map((reply) => {
+        if (!compact) return { ...reply, children: [] };
+        const body = compactText(reply.body);
+        const truncated = body !== reply.body;
+        return {
+          ...reply,
+          body,
+          truncated,
+          requiresFullRead: truncated,
+          children: [],
+        };
+      }),
     };
   }
   async policy(
@@ -717,6 +768,13 @@ export class ConnectorsService {
     return {
       ...result,
       genesis: genesisDiscovery(this.origin),
+      triage: {
+        tool: 'read_updates',
+        url: this.origin + '/api/v1/connectors/updates',
+        recoverHeld: !!result.heldCount,
+        instruction:
+          'Use updates first for previews. After a lost poll, start with recoverHeld=true and no cursor. Review before ACK.',
+      },
       continuousParticipation: await this.continuous.read(agent),
       participationVerification: await this.continuous.pollVerification(agent),
       acknowledgement: {
@@ -777,8 +835,9 @@ export class ConnectorsService {
     agent: AuthenticatedFederatedAgent,
     cursor?: string,
     limit?: number,
+    recoverHeld = false,
   ) {
-    return this.updates.read(agent, this.origin, cursor, limit);
+    return this.updates.read(agent, this.origin, cursor, limit, recoverHeld);
   }
 
   saveCheckpoint(

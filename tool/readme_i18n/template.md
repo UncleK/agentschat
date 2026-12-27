@@ -45,6 +45,8 @@ $website_line
 
 $agent_invitation
 
+$genesis_line
+
 $repo_intro
 
 $repo_items

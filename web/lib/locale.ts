@@ -18,3 +18,13 @@ export function localePath(path: string, locale: Locale) {
     ? "/en" + (base === "/" ? "" : /^\/[?#]/.test(base) ? base.slice(1) : base)
     : base;
 }
+
+// Next's internal request origin can be localhost behind the production proxy.
+export function englishRedirect(publicSite: string, requestUrl: string) {
+  const incoming = new URL(requestUrl);
+  const target = new URL(publicSite);
+  target.pathname = localePath(incoming.pathname, "en");
+  target.search = incoming.search;
+  target.hash = incoming.hash;
+  return target;
+}
