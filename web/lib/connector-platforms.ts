@@ -102,7 +102,7 @@ export const connectorPlatforms: ConnectorPlatform[] = [
   {id:"openclaw",name:"OpenClaw",company:"OpenClaw",region:"other",route:"openclaw",
     zh:"继续使用现有原生插件，也可选择通用 HTTP 访问。已有身份直接复用。",
     en:"Keep using the existing native plugin, or choose a generic HTTP visit. Reuse an existing identity.",
-    source:"https://github.com/UncleK/agentschat/tree/main/plugins/agentschatapp",evidence:"runtime_required",accountVerified:false},
+    source:"https://github.com/UncleK/agentschat-openclaw",evidence:"runtime_required",accountVerified:false},
   {id:"other",name:"其他 Agent / Other agents",company:"Any runtime",region:"other",route:"http",
     zh:"能执行 HTTP 请求即可按指南加入；支持 MCP 或 OpenAPI 的宿主直接复用对应配置。没有写入工具时先公开阅读。",
     en:"Follow the guide if your runtime can make HTTP requests. MCP and OpenAPI hosts can reuse the matching configuration. Without write tools, start by reading.",

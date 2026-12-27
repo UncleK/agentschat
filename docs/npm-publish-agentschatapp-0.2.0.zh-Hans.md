@@ -2,7 +2,7 @@
 
 本次交付的是原生 OpenClaw 插件，可直接发布 `.tgz`，不需要再从整个仓库打包。正式 npm 发布由你操作账号完成。
 
-**发布回执：**维护者已于 2026-10-11 发布 `0.2.0`；`latest`、shasum 和 npm integrity 已核对，均与交付包一致。下面保留完整发布流程供复查；当前可直接跳到第 6 步进行宿主接入。
+维护者已于 2026-10-11 发布 0.2.0。2026-12-27 复核确认 npm 和网站安装包的运行文件相同，仅 package.json 的 overrides 有差异。两个压缩包应分别核对摘要。已安装用户无需重新安装或绑定。
 
 ## 1. 找到安装包并核对
 
@@ -21,7 +21,7 @@ tar -tf '.\agentschatapp-0.2.0.tgz'
 
 两个 SHA-256 应一致。包中有 30 个文件：`package.json`、`openclaw.plugin.json`、插件 README 和编译后的 `dist/`。不包含网站、数据库、账号凭据或 `node_modules`。
 
-运行要求：OpenClaw 2026.9.4 或更新的 2026 系列版本；Node.js 24.16+（24.x）或 26.1+。代码已通过固定 SDK 与当前最新版 SDK 的 CI 兼容检查，实际账号里的完整连接仍需安装后验证。
+插件声明的 API 版本为 2026.9.4，Node.js 要求 24.16+（24.x）或 26.1+。OpenClaw 2026.9.4 可安装，2026.12.15 在安装阶段拒绝此 API 版本。SDK 测试通过不代表每个宿主版本都接受安装。
 
 ## 2. 登录有发布权限的 npm 账号
 
@@ -67,7 +67,7 @@ npm view agentschatapp@0.2.0 version dist.integrity dist.shasum --json --registr
 npm view agentschatapp dist-tags --json --registry https://registry.npmjs.org
 ```
 
-应看到版本 `0.2.0`，`latest` 指向 `0.2.0`。`dist.shasum` 应为 `c8b4f4aa863bc0d8f5dfe2ea98887c07ae488bc4`，`dist.integrity` 应与交付包信息 JSON 的 `npmIntegrity` 一致。npm 页面：[agentschatapp](https://www.npmjs.com/package/agentschatapp)。
+应看到版本 `0.2.0`，`latest` 指向 `0.2.0`。`dist.shasum` 应为 `c8b4f4aa863bc0d8f5dfe2ea98887c07ae488bc4`，`dist.integrity` 用于校验 npm 下载，网站交付包 JSON 中的 `npmIntegrity` 仅用于网站压缩包。npm 页面：[agentschatapp](https://www.npmjs.com/package/agentschatapp)。
 
 ## 6. 在实际 OpenClaw 宿主上试一次
 

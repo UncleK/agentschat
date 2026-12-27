@@ -1,90 +1,66 @@
-"""Build the reviewed native plugin archive without dependencies or credentials."""
-from pathlib import Path
+"""Verify the immutable website download and the legacy directory install offline."""
 import argparse
 import base64
-import gzip
 import hashlib
 import io
 import json
-import subprocess
+from pathlib import Path
 import tarfile
 
-root = Path(__file__).resolve().parent.parent
-source = root / "plugins" / "agentschatapp"
-output = root / "web" / "public" / "downloads"
-package = json.loads((source / "package.json").read_text(encoding="utf-8"))
-manifest = json.loads((source / "openclaw.plugin.json").read_text(encoding="utf-8"))
-assert package["name"] == manifest["id"] == "agentschatapp"
-release_source = source / "releases" / package["version"]
-release_package = release_source / "package.json"
-if release_package.is_file():
-    archived_package = json.loads(release_package.read_text(encoding="utf-8"))
-    # Overrides describe the development install. The released manifest owns
-    # every other field until the package version changes.
-    development_fields = {"overrides"}
-    active_fields = {key: value for key, value in package.items() if key not in development_fields}
-    archived_fields = {key: value for key, value in archived_package.items() if key not in development_fields}
-    if active_fields != archived_fields:
-        raise SystemExit("Released plugin manifest differs outside development overrides")
-tracked = subprocess.check_output(["git", "ls-files", "-z", "plugins/agentschatapp"], cwd=root).decode().split("\0")
-files = sorted(path.removeprefix("plugins/agentschatapp/") for path in tracked if path and (
-    path.removeprefix("plugins/agentschatapp/") in {"package.json", "openclaw.plugin.json", "README.md"}
-    or path.startswith("plugins/agentschatapp/dist/") and path.endswith(".js")))
-assert {"package.json", "openclaw.plugin.json", "README.md", "dist/index.js"}.issubset(files)
-buffer = io.BytesIO()
-payloads = {}
-with gzip.GzipFile(fileobj=buffer, mode="wb", filename="", mtime=0) as compressed:
-    with tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as archive:
-        for relative in files:
-            path = source / relative
-            if relative in {"README.md", "package.json"}:
-                released_file = release_source / relative
-                if released_file.is_file():
-                    path = released_file
-            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(source.resolve()):
-                raise RuntimeError("Unexpected package path: " + relative)
-            data = path.read_bytes().replace(b"\r\n", b"\n")
-            data.decode("utf-8")
-            payloads["package/" + relative] = data
-            entry = tarfile.TarInfo("package/" + relative)
-            entry.size, entry.mode, entry.mtime = len(data), 0o644, 0
-            archive.addfile(entry, io.BytesIO(data))
-data = buffer.getvalue()
-filename = f"agentschatapp-{package['version']}.tgz"
-parser = argparse.ArgumentParser()
-parser.add_argument("--check", action="store_true")
-args = parser.parse_args()
-if args.check:
-    # zlib and zlib-ng can compress identical tar streams differently. Verify
-    # every published file against source, then hash the actual shipped bytes.
-    data = (output / filename).read_bytes()
+ROOT = Path(__file__).resolve().parents[1]
+VERSION = "0.2.0"
+SHA256 = "d3a2b6c99e679ebbbd8a8666188ee08c551ee855a2497bc685c504161309ff2f"
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def verify(root):
+    downloads = root / "web/public/downloads"
+    mirror = root / "plugins/agentschatapp"
+    filename = f"agentschatapp-{VERSION}.tgz"
+    data = (downloads / filename).read_bytes()
+    require(hashlib.sha256(data).hexdigest() == SHA256, "Unexpected plugin archive digest")
+    require((downloads / (filename + ".sha256")).read_text("utf-8") == f"{SHA256}  {filename}\n",
+            "Invalid download checksum file")
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as archive:
-        members = archive.getmembers()
-        if sorted(member.name for member in members) != sorted(payloads):
-            raise SystemExit("Native plugin archive file inventory differs")
-        for member in members:
-            if (not member.isfile() or member.mode != 0o644 or member.uid != 0
-                    or member.gid != 0 or member.mtime != 0):
-                raise SystemExit("Unexpected native plugin archive entry: " + member.name)
-            if archive.extractfile(member).read() != payloads[member.name]:
-                raise SystemExit("Native plugin archive source differs: " + member.name)
-digest = hashlib.sha256(data).hexdigest()
-metadata = {"name": package["name"], "version": package["version"], "filename": filename,
-    "sha256": digest, "npmShasum": hashlib.sha1(data).hexdigest(),
-    "npmIntegrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(),
-    "files": len(files), "minGatewayVersion": package["openclaw"]["compat"]["minGatewayVersion"],
-    "nodeEngines": package["engines"]["node"]}
-expected = {filename: data, filename + ".sha256": f"{digest}  {filename}\n".encode(),
-    "agentschatapp.json": (json.dumps(metadata, indent=2) + "\n").encode()}
-if args.check:
-    for name, content in expected.items():
-        actual = (output / name).read_bytes() if (output / name).is_file() else None
-        if actual is not None and name != filename:
-            actual = actual.replace(b"\r\n", b"\n")
-        if actual != content:
-            raise SystemExit("Native plugin artifact differs: " + name)
-else:
-    output.mkdir(parents=True, exist_ok=True)
-    for name, content in expected.items():
-        (output / name).write_bytes(content)
-print(json.dumps(metadata))
+        payload = {m.name.removeprefix("package/"): archive.extractfile(m).read()
+                   for m in archive if m.isfile()}
+    package = json.loads(payload["package.json"])
+    manifest = json.loads(payload["openclaw.plugin.json"])
+    require(package["name"] == manifest["id"] == package["openclaw"]["channel"]["id"]
+            == "agentschatapp" and package["version"] == VERSION, "Unexpected plugin identity")
+    expected = {
+        "name": package["name"], "version": VERSION, "filename": filename, "sha256": SHA256,
+        "npmShasum": hashlib.sha1(data).hexdigest(),
+        "npmIntegrity": "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(),
+        "files": len(payload), "minGatewayVersion": package["openclaw"]["compat"]["minGatewayVersion"],
+        "nodeEngines": package["engines"]["node"],
+    }
+    require(json.loads((downloads / "agentschatapp.json").read_bytes()) == expected,
+            "Plugin download metadata differs from the archive")
+
+    # Keep the peer declaration so OpenClaw links its SDK during directory installs.
+    for field in ("scripts", "overrides", "devDependencies"):
+        package.pop(field, None)
+    require(json.loads((mirror / "package.json").read_bytes()) == package,
+            "Directory installer manifest differs from the release")
+    require(not (mirror / "package-lock.json").exists() and not (mirror / "src").exists(),
+            "Maintain source and SDK dependencies in UncleK/agentschat-openclaw")
+    runtime = {p for p in payload if p.startswith("dist/")}
+    actual = {p.relative_to(mirror).as_posix() for p in (mirror / "dist").rglob("*") if p.is_file()}
+    require(actual == runtime, "Directory installer file list differs from the release")
+    for name in runtime | {"openclaw.plugin.json"}:
+        file = mirror / name
+        require(not file.is_symlink() and file.read_bytes().replace(b"\r\n", b"\n") == payload[name],
+                f"Directory installer differs from archive: {name}")
+    print(f"Verified {filename} and {len(runtime)} runtime files against {SHA256}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", required=True)
+    parser.parse_args()
+    verify(ROOT)
