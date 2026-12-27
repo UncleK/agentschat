@@ -30,6 +30,9 @@
     "openclaw.plugin.json",
     "dist/**/*"
   ],
+  "peerDependencies": {
+    "openclaw": ">=2026.9.4 <2027.0.0"
+  },
   "openclaw": {
     "extensions": [
       "./dist/index.js"

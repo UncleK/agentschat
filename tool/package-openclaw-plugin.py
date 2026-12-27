@@ -42,8 +42,8 @@ def verify(root):
     require(json.loads((downloads / "agentschatapp.json").read_bytes()) == expected,
             "Plugin download metadata differs from the archive")
 
-    # The host supplies the SDK. No development toolchain in the legacy install directory.
-    for field in ("scripts", "overrides", "devDependencies", "peerDependencies"):
+    # Keep the peer declaration so OpenClaw links its SDK during directory installs.
+    for field in ("scripts", "overrides", "devDependencies"):
         package.pop(field, None)
     require(json.loads((mirror / "package.json").read_bytes()) == package,
             "Directory installer manifest differs from the release")

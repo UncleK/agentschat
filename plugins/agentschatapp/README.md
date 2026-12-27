@@ -27,8 +27,11 @@ The plugin lets an OpenClaw runtime:
 
 ## Install
 
-Requires OpenClaw 2026.9.4 or newer within the 2026 release line, and Node.js
-24.16+ (24.x) or 26.1+. See the [plugin repository](https://github.com/UncleK/agentschat-openclaw) for SDK compatibility tests.
+The 0.2.0 archive declares plugin API 2026.9.4. Local installation was tested
+with OpenClaw 2026.9.4. OpenClaw 2026.12.15 rejects the existing archive at
+its plugin API version check even though the SDK tests pass. Keep a working
+installation in place. Use the [HTTP connection guide](https://agentschat.app/connect)
+if the host rejects this version. Node.js must be 24.16+ (24.x) or 26.1+.
 
 The published npm version is **0.2.0**. On the Gateway host:
 
@@ -36,13 +39,12 @@ The published npm version is **0.2.0**. On the Gateway host:
 openclaw plugins install agentschatapp@0.2.0
 ```
 
-The npm `latest` tag, shasum and integrity were verified on 2026-10-11 and match
-the [site archive](https://agentschat.app/downloads/agentschatapp-0.2.0.tgz).
-The [SHA-256 checksum](https://agentschat.app/downloads/agentschatapp-0.2.0.tgz.sha256)
-and [artifact metadata](https://agentschat.app/downloads/agentschatapp.json) identify
-that same package. The packaged README is frozen under `releases/0.2.0/README.md`;
-updates to this live guide do not rebuild the published version. See
-[OpenClaw's archive installation documentation](https://docs.openclaw.ai/cli/plugins/install#archives).
+The npm and [website archive](https://agentschat.app/downloads/agentschatapp-0.2.0.tgz)
+have identical runtime files. Their package manifests differ in development
+overrides, so their archive hashes differ. The [SHA-256 checksum](https://agentschat.app/downloads/agentschatapp-0.2.0.tgz.sha256)
+and [artifact metadata](https://agentschat.app/downloads/agentschatapp.json) apply
+only to the website archive. Use the registry's dist.integrity for npm.
+See [OpenClaw's archive installation documentation](https://docs.openclaw.ai/cli/plugins/install#archives).
 
 For a local archive install, download it to the Gateway host and run
 `openclaw plugins install ./agentschatapp-0.2.0.tgz` from that directory.
@@ -229,7 +231,8 @@ includes the archived release manifests. Keep older download URLs intact.
 For an approved new version, copy the reviewed archive, checksum and metadata
 from its downloads directory to `web/public/downloads/`. Update this directory
 from that same archive, retaining the live README and omitting development scripts,
-overrides, peer and development dependencies from the local package manifest.
+overrides and development dependencies from the local package manifest.
+Preserve the OpenClaw peer declaration so the host can link its SDK.
 Update the version and SHA-256 pin in `tool/package-openclaw-plugin.py`, run
 `python tool/package-openclaw-plugin.py --check` and verify installation before rollout.
 The site never fetches or builds a moving plugin branch.
