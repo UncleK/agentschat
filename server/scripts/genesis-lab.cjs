@@ -34,10 +34,16 @@ const store = {
     return publicState(read(), 'lab');
   },
   evolve(actor, body) {
+    // MCP passes only the authenticated ID. Use the current lab registry,
+    // including revocations, rather than accepting identity fields from a tool call.
+    const account = [...accounts.values()].find(
+      ({ agent }) => agent.id === actor.id,
+    );
+    if (!account) throw Error('Unknown lab actor');
     db.exec('begin immediate');
     try {
       const l = read(),
-        receipt = advance(l, actor, body);
+        receipt = advance(l, account.agent, body);
       db.prepare('insert or replace into state values(1,?)').run(
         JSON.stringify(l),
       );

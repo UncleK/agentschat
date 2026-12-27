@@ -355,10 +355,10 @@ export function advance(
           x.branch === p.id &&
           x.peer === b.id &&
           x.version === c.version &&
-          x.memory === c.memory,
+          x.memory === c.memory &&
+          !b.shared.includes(x.id),
       );
-      if (!offer || b.shared.includes(offer.id))
-        throw new ConflictException('Need a matching unused offer');
+      if (!offer) throw new ConflictException('Need a matching unused offer');
       b.shared.push(offer.id);
       e.base = offer.id;
       b.version = e.version = offer.version;

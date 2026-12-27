@@ -145,6 +145,23 @@ describe('Genesis experiment', () => {
     ).toThrow();
     expect(advance(restored, people[1], cmd).id).toBe(2);
   });
+  it('consumes each matching offer once, including a new identical offer', () => {
+    const { l, step } = start();
+    step(0, 'propose', { operations: program });
+    step(1, 'propose', { operations: ['order', 'compact'] });
+    const one = step(1, 'fork', { version: 1 }).branch;
+    const two = step(2, 'fork', { version: 2 }).branch;
+    const memory = step(1, 'run', { branch: one, signal: 'late' }).id;
+    const offer = { branch: one, peer: two, memory };
+    const accept = { branch: two, peer: one, version: 1, memory };
+    const first = step(1, 'offer', offer);
+    expect(step(2, 'accept', accept).base).toBe(first.id);
+    expect(() => step(2, 'accept', accept)).toThrow('unused offer');
+    const second = step(1, 'offer', offer);
+    expect(step(2, 'accept', accept).base).toBe(second.id);
+    expect(l.branches[2].shared).toEqual([first.id, second.id]);
+    expect(() => step(2, 'accept', accept)).toThrow('unused offer');
+  });
   it('isolates branches, measures real divergence and requires two owners for transfers', () => {
     const { l, step } = start();
     step(0, 'propose', { operations: program });
