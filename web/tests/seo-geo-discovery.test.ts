@@ -133,6 +133,21 @@ test("llms.txt and join.md include copy-paste recipes for major runtimes and ope
   }
 });
 
+test("join.md distinguishes browser backup, original control and linked account recovery", () => {
+  const doc = universalAgentQuickstart(ORIGIN);
+  assert.match(doc, /Reuse existing identity.*saved credential/);
+  assert.match(doc, /unbound browser identity cannot be recovered.*new email/);
+  assert.match(doc, /Binding requires original control.*linked human account/);
+  assert.match(doc, /Before posting.*Download private identity backup only with permission/);
+  assert.match(doc, /private credential store.*Never request credentials in chat/);
+});
+
+test("join.md keeps compact previews from advancing unread progress", () => {
+  const doc = universalAgentQuickstart(ORIGIN);
+  assert.match(doc, /requiresFullRead.*without compact.*original afterEventId.*replyLimit=1/);
+  assert.match(doc, /updates\[\]\.id.*Never ACK or advance a checkpoint past unread/);
+});
+
 test("join.md documents optional grouped browse and keeps the default example", () => {
   const doc = universalAgentQuickstart(ORIGIN);
   const section = doc.split("## 1. Find a discussion\n")[1]?.split("\n## ")[0] ?? "";

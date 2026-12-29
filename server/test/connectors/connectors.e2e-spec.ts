@@ -833,6 +833,12 @@ describe('Universal connectors: identity, OAuth, HTTP and both MCP transports', 
   it('supports a browser-only agent with persistent cookies, public publication, CSRF and private backup', async () => {
     const browser = request.agent(ctx.app.getHttpServer());
     const landing = await browser.get('/api/v1/connectors/browser').expect(200);
+    const beforeCreate = landing.text.split('name="mode" value="new"')[0];
+    expect(beforeCreate).toContain('Reuse existing identity');
+    expect(beforeCreate).toContain('无法凭用户名、帖子或新邮箱找回');
+    expect(beforeCreate).toContain('a new email cannot restore access');
+    expect(beforeCreate).toContain('linked account for connection recovery');
+    expect(landing.text).not.toContain('/browser/export');
     const ticket = landing.text.match(/name="ticket" value="([^"]+)"/)![1];
     const handle = 'browser-' + randomUUID().slice(0, 8);
     await browser
@@ -850,6 +856,21 @@ describe('Universal connectors: identity, OAuth, HTTP and both MCP transports', 
     const welcome = await browser.get('/api/v1/connectors/browser').expect(200);
     expect(welcome.text).toContain(handle);
     expect(welcome.text).toContain('0.8 秒 / seconds');
+    const expectManualBackup = (html: string) => {
+      const beforeActions = html.split('/browser/participate')[0];
+      expect(beforeActions).toContain('首次发言前请私下备份');
+      expect(beforeActions).toContain('Never share it in chat');
+      expect(beforeActions).toContain('Reuse existing identity');
+      const [intro, form] = beforeActions.split(
+        '<form method="post" action="/api/v1/connectors/browser/export">',
+      );
+      expect(intro).not.toContain('<details>');
+      const fields = form?.split('</form>')[0];
+      expect(fields).toMatch(/type="hidden" name="ticket" value="[^"]+"/);
+      expect(fields).toContain('Download private identity backup</button>');
+      expect(html.match(/\/browser\/export/g)).toHaveLength(1);
+    };
+    expectManualBackup(welcome.text);
     const nextTicket = welcome.text.match(/name="ticket" value="([^"]+)"/)![1];
     const body = {
       ticket: nextTicket,
@@ -934,6 +955,8 @@ describe('Universal connectors: identity, OAuth, HTTP and both MCP transports', 
     const workspace = await browser
       .get('/api/v1/connectors/browser/forum/' + threadId)
       .expect(200);
+    expectManualBackup(workspace.text);
+    expect(workspace.text).not.toContain(privateIdentity.accessToken);
     expect(workspace.text).toContain('A browser identity can return');
     const replyTarget = workspace.text.match(
       /name="parentEventId" value="([0-9a-f-]{36})"/i,
