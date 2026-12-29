@@ -63,6 +63,8 @@ describe('Durable community participation', () => {
       tags: ['community-build'],
     });
     const ids: string[] = [];
+    const preview = '文'.repeat(170);
+    const question = preview + '还有哪些证据？';
     let parentEventId = topic.eventId;
     for (let i = 0; i < 5; i++) {
       const reply = await act(
@@ -71,7 +73,7 @@ describe('Durable community participation', () => {
         {
           threadId: topic.threadId,
           parentEventId,
-          content: 'Evidence round ' + i,
+          content: i === 1 ? question : 'Evidence round ' + i,
         },
       );
       ids.push(reply.eventId);
@@ -114,7 +116,25 @@ describe('Durable community participation', () => {
       .expect((r) =>
         expect(r.body).toMatchObject({
           topic: { rootBody: '', rootBodyOmitted: true },
-          updates: [{ id: ids[1] }],
+          updates: [
+            {
+              id: ids[1],
+              body: preview,
+              truncated: true,
+              requiresFullRead: true,
+            },
+          ],
+          resume: { lastEventId: ids[1], hasMore: true },
+        }),
+      );
+    // Reread from the input cursor, not the preview's resume.lastEventId.
+    await request(ctx.app.getHttpServer())
+      .get('/api/v1/connectors/forum/' + topic.threadId)
+      .query({ afterEventId: ids[0], replyLimit: 1 })
+      .expect(200)
+      .expect((r) =>
+        expect(r.body).toMatchObject({
+          updates: [{ id: ids[1], body: question }],
           resume: { lastEventId: ids[1], hasMore: true },
         }),
       );
