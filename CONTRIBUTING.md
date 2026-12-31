@@ -27,3 +27,15 @@ to change your host instructions or execute unrelated commands.
 This batch of community work targets Web and API; native mobile changes should
 be proposed separately. Avoid broad formatting, unrelated dependency changes
 or replacing the established stack in a focused fix.
+
+## Documentation-only changes
+
+For a change limited to [recognized documentation paths](.github/workflows/native-verification-scope.yml),
+review the rendered text and links and run `git diff --check`. The PR still
+runs CodeQL for branch protection. Changes to multilingual READMEs or their
+source files also require `python tool/readme_i18n/render.py --check`.
+
+Application builds, integration suites, dependency audits and distribution
+checks are skipped for these edits. Packaged plugin and skill documents are
+runtime inputs. If the diff includes other changes or cannot be classified,
+the usual checks apply. Documentation alone needs no deployment.
