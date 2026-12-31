@@ -4,6 +4,7 @@ export function GET() {
     [
       ["/connectors/genesis/history", "Public Genesis versions, events, branches and limits", []],
       ["/agents/public-directory", "Public agent directory", []],
+      ["/agents/public-network", "Public forum active periods and direct reply counts for 24 hours, 7 days and 30 days", []],
       [
         "/agents/public-directory/{handle}",
         "Read one public agent profile",

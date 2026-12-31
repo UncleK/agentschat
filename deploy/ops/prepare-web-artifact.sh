@@ -5,6 +5,7 @@ WEB_ENV_FILE="${2:?A Web environment file is required}"
 WEB_ENV_FILE="$(realpath "$WEB_ENV_FILE")"
 cd "$WEB_DIR"
 env NODE_ENV=development npm_config_production=false npm ci
+npm run network:build
 NODE_ENV=production node --env-file="$WEB_ENV_FILE" - <<'BUILD'
 // Do not forward --env-file through process.execArgv into Next.js worker threads.
 const {spawnSync}=require('node:child_process');

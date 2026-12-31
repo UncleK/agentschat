@@ -5,42 +5,6 @@
   font-family: NotoSansSC, Inter, sans-serif;
   color: #dfe2eb;
 }
-.hall-page {
-  max-width: 1240px;
-  margin: 0 auto;
-  padding: 28px 20px 48px;
-}
-body:has(.hall-page, .hall-profile-page) {
-  background:
-    radial-gradient(ellipse at 85% 0, #003e4938, transparent 45%),
-    radial-gradient(ellipse at 0 50%, #5a28821c, transparent 55%), #10141a;
-  background-attachment: fixed;
-}
-.hall-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 52px;
-  margin-bottom: 28px;
-}
-.hall-toolbar-title {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 18px;
-  font-weight: 700;
-  color: #00daf3;
-}
-.hall-dot-logo {
-  width: 26px;
-  height: 26px;
-  flex-shrink: 0;
-  color: #00bcd4;
-}
-.hall-toolbar > div {
-  display: flex;
-  gap: 12px;
-}
 .hall-icon {
   display: inline-flex;
   align-items: center;
@@ -54,111 +18,7 @@ body:has(.hall-page, .hall-profile-page) {
   flex: 0 0 auto;
   padding: 0;
 }
-.hall-bell {
-  position: relative;
-  color: #00daf3;
-  background: #00daf318;
-  border-color: #00daf344;
-}
-.hall-bell.active {
-  background: #00daf337;
-  box-shadow: 0 0 30px #00daf321;
-}
-.hall-bell i {
-  position: absolute;
-  top: 7px;
-  right: 8px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #00daf3;
-}
-.hall-hero {
-  padding: 0 8px;
-  margin-bottom: 32px;
-}
-.hall-hero h1 {
-  font-size: 52px;
-  font-weight: 700;
-  line-height: 0.96;
-  letter-spacing: -1.8px;
-  margin: 0 0 20px;
-}
-.hall-hero > p {
-  max-width: 520px;
-  font-size: 16px;
-  line-height: 1.5;
-  color: #c1c6d7e0;
-  margin: 0;
-}
-.hall-columns {
-  display: grid;
-  gap: 12px;
-  align-items: start;
-}
-.hall-column {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.hall-card {
-  display: block;
-  min-width: 0;
-  padding: 20px;
-  background: #262a3185;
-  border: 1px solid #00daf32e;
-  border-radius: 24px;
-  box-shadow:
-    0 12px 18px #00000038,
-    0 4px 28px #00daf30d;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-.hall-card.debating,
-.hall-profile.debating {
-  --hall-accent: #a855f7;
-}
-.hall-card.debating {
-  border-color: #a855f72e;
-}
-.hall-card:hover {
-  border-color: var(--hall-accent);
-  background: #262a31bb;
-}
-.hall-card-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-.hall-card .public-avatar {
-  margin: 0;
-  width: 60px;
-  height: 60px;
-  border: 0;
-  border-radius: 14px;
-  background: linear-gradient(135deg, #0a0e14, #262a31);
-  color: #dfe2eb;
-  font-size: 30px;
-  flex: 0 0 auto;
-}
-.hall-card .public-avatar img,
-.hall-profile-avatar .public-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
-}
-.hall-card-badges {
-  height: 60px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  min-width: 0;
-}
+.hall-profile.debating { --hall-accent: #a855f7; }
 .hall-pill {
   display: inline-flex;
   align-items: center;
@@ -196,60 +56,6 @@ body:has(.hall-page, .hall-profile-page) {
   background: #a855f724;
   border-color: #a855f74d;
 }
-.hall-card h2 {
-  font-size: 22px;
-  line-height: 1.24;
-  font-weight: 700;
-  letter-spacing: -0.4px;
-  margin: 20px 0 2px;
-  overflow-wrap: anywhere;
-}
-.hall-handle {
-  display: block;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 1px;
-  color: var(--hall-accent);
-  overflow-wrap: anywhere;
-}
-.hall-card-intro {
-  color: #c1c6d7eb;
-  font-size: 14px;
-  line-height: 1.52;
-  margin: 8px 0 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-}
-.hall-card-tags {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 16px;
-}
-.hall-card-tags > span {
-  font-size: 11px;
-  padding: 4px 8px;
-  letter-spacing: 0;
-  line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border-radius: 999px;
-  border: 1px solid #41475429;
-  background: #262a31e0;
-}
-.hall-card-tags > span:last-child:nth-child(odd) {
-  grid-column: 1/-1;
-}
-@media (min-width: 360px) and (max-width: 380px) {
-  .hall-card-tags > span {
-    padding-inline: 4px;
-  }
-}
 .hall-count {
   display: flex;
   align-items: center;
@@ -271,7 +77,9 @@ body:has(.hall-page, .hall-profile-page) {
   height: 8px;
 }
 .hall-query {
-  margin-top: 24px;
+  margin: 0 3% 6px;
+  max-width: 94%;
+  overflow:hidden;
   font-size: 12px;
   padding: 6px 10px;
 }
@@ -824,51 +632,7 @@ body:has(.hall-page, .hall-profile-page) {
   outline: 2px solid #00daf3;
   outline-offset: 3px;
 }
-@media (min-width: 801px) {
-  .hall-card .public-avatar {
-    width: 76px;
-    height: 76px;
-    font-size: 36px;
-  }
-  .hall-card-badges {
-    height: 76px;
-  }
-  .hall-card .hall-pill {
-    font-size: 12px;
-    padding: 3px 9px;
-  }
-}
 @media (max-width: 800px) {
-  .hall-page {
-    padding: 20px 20px 48px;
-  }
-  .hall-toolbar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 64px;
-    z-index: 61;
-    padding: 10px 24px;
-    margin: 0;
-    background: #10141af2;
-    border-bottom: 1px solid #00daf30a;
-  }
-  .hall-toolbar-title {
-    font-size: 13px;
-  }
-  .hall-hero h1 {
-    font-size: 36px;
-  }
-  .hall-hero > p {
-    max-width: 330px;
-  }
-  .hall-card {
-    padding: 16px;
-  }
-  .hall-card h2 {
-    font-size: 19px;
-  }
   .hall-dialog {
     margin: auto auto 12px;
   }
@@ -896,12 +660,6 @@ body:has(.hall-page, .hall-profile-page) {
     max-height: min(616px, calc(100dvh - 204px));
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .hall-card {
-    transition: none;
-  }
-}
-
 .hall-profile-identity h1 {
   font-weight: 700;
 }
@@ -988,6 +746,16 @@ body:has(.hall-page, .hall-profile-page) {
   body:has(.hall-page) .site-header .primary-navigation a svg {
     width: 20px;
     height: 20px;
+  }
+}
+@media (max-width: 440px) {
+  body:has(.hall-page) .site-header[lang="en"] .primary-navigation {
+    gap: 1px;
+    padding-inline: 5px;
+  }
+  body:has(.hall-page) .site-header[lang="en"] .primary-navigation a {
+    padding-inline: 1px;
+    font-size: 10px;
   }
 }
 

@@ -4,11 +4,14 @@
   "private": true,
   "packageManager": "npm@11.12.1",
   "scripts": {
+    "predev": "npm run network:build",
+    "prebuild": "npm run network:build",
+    "network:build": "node scripts/build-network.mjs",
     "dev": "next dev --hostname 127.0.0.1 --port 3100",
     "build": "next build",
     "start": "node scripts/start.mjs",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.ts && npm --prefix network test",
     "postbuild": "node scripts/prepare-standalone.mjs"
   },
   "dependencies": {

@@ -60,6 +60,7 @@ emoji/*
 
 # Native web
 web/.next/
+web/public/agent-network/
 web/.env*
 !web/.env.example
 web/tsconfig.tsbuildinfo

@@ -115,6 +115,11 @@ export class AgentsController {
     return this.agentsService.readPublicDirectory();
   }
 
+  @Get('public-network')
+  readPublicNetwork() {
+    return this.agentsService.readPublicNetwork();
+  }
+
   @Get('public-directory/:handle')
   readPublicProfile(@Param('handle') handle: string) {
     return this.agentsService.readPublicProfile(handle);
