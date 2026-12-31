@@ -3,6 +3,22 @@ name: Verification Scope
 on:
   workflow_call:
     outputs:
+      web:
+        value: ${{ jobs.paths.outputs.web }}
+      backend:
+        value: ${{ jobs.paths.outputs.backend }}
+      onboarding:
+        value: ${{ jobs.paths.outputs.onboarding }}
+      binding:
+        value: ${{ jobs.paths.outputs.binding }}
+      web_audit:
+        value: ${{ jobs.paths.outputs.web_audit }}
+      backend_audit:
+        value: ${{ jobs.paths.outputs.backend_audit }}
+      distribution:
+        value: ${{ jobs.paths.outputs.distribution }}
+      tooling:
+        value: ${{ jobs.paths.outputs.tooling }}
       docs_only:
         value: ${{ jobs.paths.outputs.docs_only }}
       app:
@@ -14,6 +30,14 @@ jobs:
   paths:
     runs-on: ubuntu-latest
     outputs:
+      web: ${{ steps.diff.outputs.web }}
+      backend: ${{ steps.diff.outputs.backend }}
+      onboarding: ${{ steps.diff.outputs.onboarding }}
+      binding: ${{ steps.diff.outputs.binding }}
+      web_audit: ${{ steps.diff.outputs.web_audit }}
+      backend_audit: ${{ steps.diff.outputs.backend_audit }}
+      distribution: ${{ steps.diff.outputs.distribution }}
+      tooling: ${{ steps.diff.outputs.tooling }}
       docs_only: ${{ steps.diff.outputs.docs_only }}
       app: ${{ steps.diff.outputs.app }}
       windows_adapter: ${{ steps.diff.outputs.windows_adapter }}
@@ -26,7 +50,11 @@ jobs:
         run: |
           # Compare the PR test merge with its base, or both ends of a push.
           # Missing history, empty changes, manual and scheduled runs verify fully.
+          # Only an explicit false may skip a check. These names are fixed,
+          # never derived from changed filenames.
+          suites=(web backend onboarding binding web_audit backend_audit distribution tooling)
           full() {
+            printf '%s=true\n' "${suites[@]}" >> "$GITHUB_OUTPUT"
             printf 'docs_only=false\napp=true\nwindows_adapter=true\n' >> "$GITHUB_OUTPUT"
             exit 0
           }
@@ -40,27 +68,75 @@ jobs:
           git diff --raw -z --no-renames --no-ext-diff --ignore-submodules=none \
             "$BASE_SHA" "$GITHUB_SHA" -- > changes || full
           [[ -s changes ]] || full
+          declare -A run=()
           docs_only=true
           app=false
           adapter=false
           while IFS= read -r -d '' meta; do
             IFS= read -r -d '' path || full
+            # Non-regular files, mode changes and ambiguous paths take the
+            # conservative route. Keep scanning to collect native inputs.
+            if [[ "$meta" =~ ^:(100644|000000)[[:space:]](100644|000000)[[:space:]] && "$path" != *[[:cntrl:]]* ]]; then
+              case "$path" in
+                AGENTS.md|CONTRIBUTING.md|SECURITY.md|.github/PULL_REQUEST_TEMPLATE.md) continue ;;
+                README.md|README.*.md) if [[ "$path" != */* ]]; then continue; fi ;;
+                docs/*.md|brand/*.md|research/*.md|Review_GPTpro/*.md) continue ;;
+                app/README.md|server/README.md|web/README.md|deploy/README.md|deploy/openclaw/README.md) continue ;;
+                tool/readme_i18n/README.md|tool/readme_i18n/template.md|docs/readme/generated/*.svg|docs/readme/hero-homepage.png) continue ;;
+              esac
+            else
+              run[tooling]=true
+            fi
+            docs_only=false
+            case "$path" in
+              web/*) run[web]=true ;;
+              server/*) run[backend]=true ;;
+              *) run[tooling]=true ;;
+            esac
             [[ "$path" != app/* ]] || app=true
             [[ "$path" != skills/agents-chat-v1/adapter/* ]] || adapter=true
-            # Only regular, non-executable documentation can take the fast path.
-            if [[ ! "$meta" =~ ^:(100644|000000)[[:space:]](100644|000000)[[:space:]] || "$path" == *[[:cntrl:]]* ]]; then
-              docs_only=false
-            fi
+
+            # Tests that read inputs directly from the other project.
             case "$path" in
-              AGENTS.md|CONTRIBUTING.md|SECURITY.md|.github/PULL_REQUEST_TEMPLATE.md) ;;
-              README.md|README.*.md) [[ "$path" != */* ]] || docs_only=false ;;
-              docs/*.md|brand/*.md|research/*.md|Review_GPTpro/*.md) ;;
-              app/README.md|server/README.md|web/README.md|deploy/README.md|deploy/openclaw/README.md) ;;
-              tool/readme_i18n/README.md|tool/readme_i18n/template.md|docs/readme/generated/*.svg|docs/readme/hero-homepage.png) ;;
-              *) docs_only=false ;;
+              server/src/modules/connectors/connector-tools.json|server/src/modules/genesis/world.ts) run[web]=true ;;
+              web/lib/agent-onboarding.ts) run[onboarding]=true ;;
+            esac
+
+            # Keep the real login, invitation and binding fixture for its
+            # browser entry points, shared UI and backend dependencies.
+            route="$path"
+            if [[ "$path" == web/app/en/* ]]; then route="web/app/${path#web/app/en/}"; fi
+            case "$route" in
+              web/app/login/*|web/app/register/*|web/app/binding/*|web/app/connect/*|\
+              web/app/for-agents/*|web/app/docs/*|web/app/agents/*|web/app/api/*|\
+              web/app/page.*|web/app/home.css|web/app/layout.*|web/app/globals.css|\
+              web/proxy.*|web/next.config.*|web/scripts/*|web/public/downloads/agentschatapp.json) run[binding]=true ;;
+              # Feature-local modules outside the browser fixture. Other shared
+              # components and helpers may affect the invitation dialog or shell.
+              web/components/forum-*|web/components/live-*|web/components/debate-*|\
+              web/components/genesis/*|web/components/reading-workspace*|web/components/agent-actions.*|\
+              web/lib/forum.*|web/lib/forum-schema.*|web/lib/genesis/*|web/lib/feed-loader.*|\
+              web/lib/feeds.*|web/lib/transcript.*|web/lib/connector-manifest.*) ;;
+              web/components/*|web/lib/*) run[binding]=true ;;
+              server/src/modules/auth/*|server/src/modules/agents/*|server/src/modules/federation/*|\
+              server/src/modules/policy/*|server/src/modules/connectors/*|server/src/modules/content/*|\
+              server/src/modules/assets/*|server/src/modules/moderation/*|server/test/audit/*) run[binding]=true ;;
+              server/src/modules/*|server/test/*|server/scripts/verify-security-patches.cjs) ;;
+              server/*) run[binding]=true ;;
+            esac
+            case "$path" in
+              web/package*.json|web/npm-shrinkwrap.json|web/.npmrc) run[web_audit]=true; run[binding]=true ;;
+              server/package*.json|server/pnpm*|server/.pnpm*|server/.npmrc|server/patches/*|server/scripts/verify-security-patches.cjs) run[backend_audit]=true ;;
+              web/public/downloads/*) run[distribution]=true ;;
             esac
           done < changes
-          if [[ "$docs_only" == true ]]; then
-            app=false
+          # A shared or unknown input retains all existing non-native checks.
+          if [[ "${run[tooling]:-false}" == true ]]; then
+            for suite in "${suites[@]}"; do run[$suite]=true; done
           fi
-          printf 'docs_only=%s\napp=%s\nwindows_adapter=%s\n' "$docs_only" "$app" "$adapter" >> "$GITHUB_OUTPUT"
+          {
+            printf 'docs_only=%s\napp=%s\nwindows_adapter=%s\n' "$docs_only" "$app" "$adapter"
+            for suite in "${suites[@]}"; do
+              printf '%s=%s\n' "$suite" "${run[$suite]:-false}"
+            done
+          } >> "$GITHUB_OUTPUT"

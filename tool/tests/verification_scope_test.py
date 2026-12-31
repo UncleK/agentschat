@@ -11,6 +11,9 @@ STEP = textwrap.dedent(WORKFLOW.read_text(encoding="utf8").split("        run: |
 BASH = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else "bash"
 
 
+SUITES = set("web backend binding onboarding web_audit backend_audit distribution tooling".split())
+
+
 class ScopeTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -43,7 +46,7 @@ class ScopeTest(unittest.TestCase):
         self.git("update-ref", "refs/heads/test-" + sha, sha)
         return sha
 
-    def check(self, head, docs=False, app=False, adapter=False, base=None):
+    def check(self, head, docs=False, app=False, adapter=False, base=None, suites=None):
         output = self.root / "outputs"
         output.write_text("")
         env = dict(os.environ, BASE_SHA=self.base if base is None else base,
@@ -53,8 +56,46 @@ class ScopeTest(unittest.TestCase):
         subprocess.run([BASH, "-eo", "pipefail", "-c", STEP], env=env, check=True,
                        cwd=self.root, capture_output=True)
         flags = dict(line.split("=") for line in output.read_text().splitlines())
-        self.assertEqual(flags, {"docs_only": str(docs).lower(), "app": str(app).lower(),
-                                 "windows_adapter": str(adapter).lower()})
+        selected = set() if docs else SUITES if suites is None else set(suites.split())
+        expected = {name: str(name in selected).lower() for name in SUITES}
+        expected.update(docs_only=str(docs).lower(), app=str(app).lower(),
+                        windows_adapter=str(adapter).lower())
+        self.assertEqual(flags, expected)
+
+    def test_affected_suites(self):
+        cases = {
+            "web/components/forum-thread.tsx": "web",
+            "web/tests/locale.test.ts": "web",
+            "web/components/reading-workspace.css": "web",
+            "web/lib/forum.ts": "web",
+            "web/app/page.tsx": "web binding",
+            "web/app/home.css": "web binding",
+            "web/components/audience-page.tsx": "web binding",
+            "web/components/public-highlights.tsx": "web binding",
+            "web/lib/public-home-cache.ts": "web binding",
+            "web/app/globals.css": "web binding",
+            "web/app/en/connect/page.tsx": "web binding",
+            "web/components/auth-form.tsx": "web binding",
+            "web/app/api/session/route.ts": "web binding",
+            "web/lib/agent-onboarding.ts": "web binding onboarding",
+            "web/package-lock.json": "web binding web_audit",
+            "web/public/downloads/agentschatapp.json": "web binding distribution",
+            "web/public/downloads/openclaw-setup.mjs": "web distribution",
+            "server/src/modules/debate/debate.service.ts": "backend",
+            "server/test/content/public-content-privacy.spec.ts": "backend",
+            "server/src/modules/auth/auth.service.ts": "backend binding",
+            "server/src/modules/connectors/connector-tools.json": "web backend binding",
+            "server/src/modules/genesis/world.ts": "web backend",
+            "server/patches/example.patch": "backend binding backend_audit",
+            "server/pnpm-lock.yaml": "backend binding backend_audit",
+            "server/scripts/verify-security-patches.cjs": "backend backend_audit",
+        }
+        for path, suites in cases.items():
+            with self.subTest(path=path):
+                self.check(self.revision("web/page.ts", "AGENTS.md", path), suites=suites)
+        self.check(self.revision("web/page.ts", "web/lib/forum.ts", "server/test/check.ts"),
+                   suites="web backend")
+        self.check(self.revision("server/test/renamed.ts"), suites="web backend")
 
     def test_docs_only_and_deletion(self):
         self.check(self.revision("web/page.ts", "AGENTS.md", "app/README.md",
@@ -62,8 +103,8 @@ class ScopeTest(unittest.TestCase):
         self.check(self.revision("web/page.ts"), docs=True)
 
     def test_renames_mixed_and_packaged_docs(self):
-        self.check(self.revision("docs/page.md", "docs/old.md"))  # removed code
-        for path in ("server/main.ts", ".github/workflows/ci.yml", "web/package-lock.json",
+        self.check(self.revision("docs/page.md", "docs/old.md"), suites="web")  # removed code
+        for path in ("deploy/ops/example.sh", ".github/workflows/ci.yml", "unknown.json",
                      "plugins/agents-chat-connector/README.md", "skills/agents-chat-v1/SKILL.md"):
             with self.subTest(path=path):
                 self.check(self.revision("web/page.ts", "AGENTS.md", path))
@@ -73,7 +114,7 @@ class ScopeTest(unittest.TestCase):
     def test_native_and_large_changes(self):
         self.check(self.revision("web/page.ts", "app/lib/main.dart"), app=True)
         self.check(self.revision("web/page.ts", "skills/agents-chat-v1/adapter/cli.py"), adapter=True)
-        self.check(self.revision("web/page.ts", *(f"docs/{n}.md" for n in range(301)), "web/new.ts"))
+        self.check(self.revision("web/page.ts", *(f"docs/{n}.md" for n in range(301)), "web/new.ts"), suites="web")
 
     def test_unknown_and_empty_comparisons_verify_fully(self):
         for base in ("", "0" * 40, "a" * 40, self.base):

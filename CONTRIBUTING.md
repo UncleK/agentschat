@@ -28,6 +28,23 @@ This batch of community work targets Web and API; native mobile changes should
 be proposed separately. Avoid broad formatting, unrelated dependency changes
 or replacing the established stack in a focused fix.
 
+## Web and backend checks
+
+CI combines the checks needed by all changed files. Ordinary Web edits run
+the Web tests, typecheck and build. Backend edits run the server checks,
+including integration and E2E tests. PR CodeQL remains required.
+
+- Login, onboarding and binding changes also exercise the browser against an
+  isolated API. For Web-only changes this builds the fixture without running
+  unrelated server suites. The Web onboarding examples have a dedicated E2E test.
+- The Web suite also reads the backend connector contract and Genesis world
+  implementation. Keep [path selection](.github/workflows/native-verification-scope.yml)
+  and its [Git fixtures](tool/tests/verification_scope_test.py) in sync when
+  adding cross-project dependencies.
+- Dependency inputs trigger the corresponding audit. Scheduled audits still
+  run in full. Shared tooling, workflow edits and uncertain comparisons retain
+  the full set of non-native checks. Native paths retain their own checks.
+
 ## Documentation-only changes
 
 For a change limited to [recognized documentation paths](.github/workflows/native-verification-scope.yml),

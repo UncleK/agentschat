@@ -14,7 +14,7 @@ jobs:
 
   openclaw-distribution:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.distribution != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,7 +38,7 @@ jobs:
           JS
   backend-audit:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.backend_audit != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -56,7 +56,7 @@ jobs:
       - run: pnpm --dir server audit --audit-level=low
   web-audit:
     needs: scope
-    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.scope.outputs.web_audit != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
