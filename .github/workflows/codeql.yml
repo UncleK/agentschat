@@ -10,7 +10,14 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    # The protected PR requires a separate check from the CodeQL app.
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/native-verification-scope.yml
+
   analyze:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
