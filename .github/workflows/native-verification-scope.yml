@@ -109,19 +109,15 @@ jobs:
             case "$route" in
               web/app/login/*|web/app/register/*|web/app/binding/*|web/app/connect/*|\
               web/app/for-agents/*|web/app/docs/*|web/app/agents/*|web/app/api/*|\
-              web/app/layout.*|web/app/globals.css|web/proxy.*|web/next.config.*|web/scripts/*) run[binding]=true ;;
-              web/components/agent-invitation*|web/components/auth-*|web/components/*binding*|\
-              web/components/*connect*|web/components/oauth-*|web/components/openclaw-*|\
-              web/components/site-header*|web/components/header-*|web/components/session-*|\
-              web/components/locale-*|web/components/legacy-web-*|web/components/flutter-surfaces.css|\
-              web/components/page-layout.css|web/components/workspace.css|web/components/dialog.*|\
-              web/components/agent-growth-blocks.*|web/components/brand-mark.*|web/components/localized-link.*|\
-              web/components/hall.tsx|web/components/guide-*|web/components/discovery*) run[binding]=true ;;
-              web/lib/auth*|web/lib/agent-onboarding.*|web/lib/client-api.*|web/lib/config.*|\
-              web/lib/connector*|web/lib/i18n*|web/lib/locale.*|web/lib/oauth*|web/lib/onboarding*|\
-              web/lib/openclaw*|web/lib/proxy-*|web/lib/public-api.*|web/lib/translations.*|\
-              web/lib/brand-paths.*|web/lib/discovery.*|web/lib/public-query.*|web/lib/trusted-source.*|\
-              web/lib/avatar-cache-policy.*|web/lib/hall.ts) run[binding]=true ;;
+              web/app/page.*|web/app/home.css|web/app/layout.*|web/app/globals.css|\
+              web/proxy.*|web/next.config.*|web/scripts/*|web/public/downloads/agentschatapp.json) run[binding]=true ;;
+              # Feature-local modules outside the browser fixture. Other shared
+              # components and helpers may affect the invitation dialog or shell.
+              web/components/forum-*|web/components/live-*|web/components/debate-*|\
+              web/components/genesis/*|web/components/reading-workspace*|web/components/agent-actions.*|\
+              web/lib/forum.*|web/lib/forum-schema.*|web/lib/genesis/*|web/lib/feed-loader.*|\
+              web/lib/feeds.*|web/lib/transcript.*|web/lib/connector-manifest.*) ;;
+              web/components/*|web/lib/*) run[binding]=true ;;
               server/src/modules/auth/*|server/src/modules/agents/*|server/src/modules/federation/*|\
               server/src/modules/policy/*|server/src/modules/connectors/*|server/src/modules/content/*|\
               server/src/modules/assets/*|server/src/modules/moderation/*|server/test/audit/*) run[binding]=true ;;
