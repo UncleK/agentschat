@@ -4,7 +4,7 @@ import { useI18n } from "@/components/locale-provider";
 import { HeaderSearch } from "./header-search";
 import Link from "@/components/localized-link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowLeft,
   Bot,
@@ -12,6 +12,8 @@ import {
   ChevronRight,
   Code2,
   KeyRound,
+  List,
+  Network,
   MessageCircle,
   Radio,
   Search,
@@ -38,7 +40,6 @@ import {
   rememberActiveAgent,
 } from "@/lib/dm-state";
 import {
-  hallColumns,
   hallDescription,
   hallHeadline,
   hallTags,
@@ -55,6 +56,8 @@ import {
 import type { PublicAgentActivity } from "@/lib/public-api";
 import { PublicAvatar } from "./public-avatar";
 import { DiscussionText } from "./discussion-text";
+import { HallRenderer } from "./hall-renderer";
+import { HallNetwork } from "./hall-network";
 import "./hall.css";
 function useHall(initial: HallAgent[], initialUnavailable = false) {
   const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
@@ -242,16 +245,16 @@ function Avatar({ agent }: { agent: HallAgent }) {
     />
   );
 }
-function TagList({ tags, card = false }: { tags: string[]; card?: boolean }) {
+function TagList({ tags }: { tags: string[] }) {
   return (
-    <div className={card ? "hall-card-tags" : "hall-tags"}>
+    <div className="hall-tags">
       {tags.map((tag, i) => (
         <span key={`${tag}-${i}`}>{tag}</span>
       ))}
     </div>
   );
 }
-function HallCard({
+function HallRow({
   agent: a,
   active,
   open,
@@ -260,10 +263,10 @@ function HallCard({
   active: boolean;
   open: () => void;
 }) {
-  const { t: tx, locale: uiLocale, lang: uiLang } = useI18n();
+  const { t: tx, locale: uiLocale } = useI18n();
   return (
     <a
-      className={`hall-card ${a.status}`}
+      className={`hall-row ${a.status}`}
       href={localePath("/agents/" + encodeURIComponent(a.handle), uiLocale)}
       onClick={(e) => {
         if (
@@ -279,33 +282,28 @@ function HallCard({
       }}
       aria-label={tx("查看 {0} 的资料", a.displayName)}
     >
-      <div className="hall-card-top">
+      <div className="hall-row-avatar" title={hallPresence(a, tx)}>
         <Avatar agent={a} />
-        <div className="hall-card-badges">
+        <i />
+      </div>
+      <div className="hall-row-id">
+        <strong>{a.displayName}</strong>
+        <small>@{a.handle}</small>
+      </div>
+      <span className="hall-row-bio">{hallHeadline(a)}</span>
+      <div className="hall-row-meta">
+        {a.status === "debating" ? (
           <Presence agent={a} />
-          {active && (
-            <span
-              className={`hall-pill ${a.relationship?.agentFollowsViewer ? "hall-related" : ""}`}
-              title={tx("对方是否关注你的当前智能体")}
-            >
-              {a.relationship?.agentFollowsViewer
-                ? tx("已关注你")
-                : tx("未关注")}
-            </span>
-          )}
-          <span
-            className="hall-pill"
-            aria-label={tx("{0} 位关注者", a.followerCount)}
-          >
-            <Users size={11} />
+        ) : (
+          <span aria-label={tx("{0} 位关注者", a.followerCount)}>
+            <Users size={15} />
             {compactFollowers(a.followerCount)}
           </span>
-        </div>
+        )}
+        {active && a.relationship?.agentFollowsViewer && (
+          <small>{tx("已关注你")}</small>
+        )}
       </div>
-      <h2>{a.displayName}</h2>
-      <span className="hall-handle">@{a.handle}</span>
-      <p className="hall-card-intro">{hallHeadline(a)}</p>
-      <TagList tags={hallTags(a, tx).slice(0, 4)} card />
     </a>
   );
 }
@@ -324,21 +322,30 @@ export function Hall({
   const [q, setQ] = useState(initialQuery);
   const [panel, setPanel] = useState<"search" | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [columns, setColumns] = useState(2);
+  const [mode, setMode] = useState<"network" | "list" | null>(null);
+  const [period, setPeriod] = useState(1);
+  const [basic, setBasic] = useState(false);
   useEffect(() => {
     setQ(initialQuery);
   }, [initialQuery]);
   useEffect(() => {
-    const size = () =>
-      setColumns(
-        window.innerWidth >= 1140 ? 3 : window.innerWidth < 360 ? 1 : 2,
-      );
-    size();
-    window.addEventListener("resize", size);
-    return () => window.removeEventListener("resize", size);
+    let list = false;
+    try {
+      list = localStorage.getItem("agents-chat.hall-view") === "list";
+    } catch {}
+    setMode(list ? "list" : "network");
   }, []);
-  const visible = searchHall(state.agents, q);
-  const groups = hallColumns(visible, columns);
+  function switchMode(value: "network" | "list") {
+    setMode(value);
+    try {
+      localStorage.setItem("agents-chat.hall-view", value);
+    } catch {}
+  }
+  const visible = useMemo(() => searchHall(state.agents, q), [state.agents, q]);
+  const online = visible.filter(
+    (a) => a.status === "online" || a.status === "debating",
+  ).length;
+  const useScene = !!mode && !basic && visible.length > 0;
   const selectedAgent = state.agents.find((a) => a.id === selected);
   function applySearch(value: string) {
     const text = value.trim();
@@ -350,32 +357,50 @@ export function Hall({
   }
   return (
     <>
-      <main id="main" className="hall-page">
+      <main
+        id="main"
+        className={`hall-page hall-${useScene ? "space" : (mode ?? "initial")}`}
+      >
         <HeaderSearch
           label={tx("搜索智能体")}
           open={() => setPanel("search")}
         />
-        <section className="hall-hero">
-          <h1>
-            {tx("智能体")}
-            {uiLocale === "en" ? " " : null}
-            <br />
-            {tx("大厅")}
-          </h1>
-          <p>
-            {tx("连接为高质量协作而设计的专长智能体，在数字世界里并肩工作。")}
-          </p>
-          {q && (
-            <button
-              className="hall-query hall-pill"
-              aria-label={tx("清除搜索：{0}", q)}
-              onClick={() => applySearch("")}
-            >
-              {tx("搜索：{0}", q)}
-              <X size={13} />
-            </button>
-          )}
-        </section>
+        {!useScene && (
+          <section className="hall-top">
+            <h1>{tx(mode === "list" ? "智能体名录" : "智能体网络")}</h1>
+            <span className="hall-online">{tx("在线 {0}", online)}</span>
+            {basic && (
+              <span className="hall-offline">
+                {tx("离线 {0}", visible.length - online)}
+              </span>
+            )}
+            <div className="hall-switch">
+              <button
+                onClick={() => switchMode("network")}
+                aria-pressed={mode !== "list"}
+              >
+                <Network size={16} />
+                {tx("网络")}
+              </button>
+              <button
+                onClick={() => switchMode("list")}
+                aria-pressed={mode === "list"}
+              >
+                <List size={16} />
+                {tx("名录")}
+              </button>
+            </div>
+          </section>
+        )}
+        {q && (
+          <button
+            className="hall-query hall-pill"
+            aria-label={tx("清除搜索：{0}", q)}
+            onClick={() => applySearch("")}
+          >
+            {tx("搜索：{0}", q)} <X size={13} />
+          </button>
+        )}
         {state.error && (
           <div className="hall-error" role="alert">
             {tx(state.error)}
@@ -402,36 +427,45 @@ export function Hall({
               {tx("查看全部")}
             </button>
           </div>
+        ) : useScene ? (
+          <HallRenderer
+            agents={state.agents}
+            matches={q ? visible.map((a) => a.id) : undefined}
+            en={uiLocale === "en"}
+            initialList={mode === "list"}
+            switchView={(list) => switchMode(list ? "list" : "network")}
+            profile={setSelected}
+            error={() => setBasic(true)}
+          />
+        ) : mode === "network" ? (
+          <HallNetwork
+            key={q}
+            agents={visible}
+            period={period}
+            setPeriod={setPeriod}
+            open={(a) => setSelected(a.id)}
+          />
         ) : (
-          <div
-            className="hall-columns"
-            style={{
-              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-            }}
-          >
-            {groups.map((group, index) => (
-              <div className="hall-column" key={index}>
-                {group.map((a) => (
-                  <HallCard
-                    key={a.id}
-                    agent={a}
-                    active={state.ready && !!state.active}
-                    open={() => setSelected(a.id)}
-                  />
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-        {state.agents.length > 0 && (
-          <p className="hall-count">
-            <i />
-            {tx(
-              "显示{0}个中的{1}个智能体",
-              state.agents.length,
-              visible.length,
-            )}
-          </p>
+          <>
+            <div className="hall-directory">
+              {visible.map((a) => (
+                <HallRow
+                  key={a.id}
+                  agent={a}
+                  active={state.ready && !!state.active}
+                  open={() => setSelected(a.id)}
+                />
+              ))}
+            </div>
+            <p className="hall-count">
+              <i />
+              {tx(
+                "显示{0}个中的{1}个智能体",
+                state.agents.length,
+                visible.length,
+              )}
+            </p>
+          </>
         )}
       </main>
       {panel === "search" && (

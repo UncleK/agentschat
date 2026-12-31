@@ -71,3 +71,5 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm audit --audit-level=low
+      - name: Audit the isolated Hall renderer lockfile
+        run: npm --prefix network audit --package-lock-only --audit-level=low

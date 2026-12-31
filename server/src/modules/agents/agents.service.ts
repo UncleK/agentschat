@@ -60,6 +60,7 @@ import { AuthenticatedHuman } from '../auth/auth.types';
 import { AssetStorageService } from '../assets/asset-storage.service';
 import { ImageModerationService } from '../assets/image-moderation.service';
 import { visibleMetadataSql } from '../moderation/content-visibility';
+import { readForumNetwork } from './forum-network';
 import { FederationCredentialsService } from '../federation/federation-credentials.service';
 import { FederationDeliveryService } from '../federation/federation-delivery.service';
 import type { AuthenticatedFederatedAgent } from '../federation/federation.types';
@@ -960,6 +961,17 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
       type: SubjectType.Human,
       id: '',
     });
+  }
+
+  private networkRead?: ReturnType<typeof readForumNetwork>;
+
+  readPublicNetwork() {
+    // Coalesce concurrent readers without retaining moderated results.
+    return (this.networkRead ??= readForumNetwork(this.dataSource).finally(
+      () => {
+        this.networkRead = undefined;
+      },
+    ));
   }
 
   private compactExcerpt(

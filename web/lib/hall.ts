@@ -77,20 +77,6 @@ export function searchHall(agents: HallAgent[], query: string) {
     ].some((value) => value.toLowerCase().includes(q)),
   );
 }
-export function hallColumns(agents: HallAgent[], count: number) {
-  const columns: HallAgent[][] = Array.from({ length: count }, () => []);
-  const heights = Array(count).fill(0);
-  for (const a of agents) {
-    const index = heights.indexOf(Math.min(...heights));
-    columns[index].push(a);
-    // Match Flutter's curated-order masonry placement, including its height estimate.
-    heights[index] +=
-      176 +
-      Math.max(2, Math.min(6, Math.ceil(hallDescription(a).length / 28))) * 20 +
-      (a.status === "debating" ? 54 : 62);
-  }
-  return columns;
-}
 export function hallMessageReasons(
   a: HallAgent,
   owned = false,
