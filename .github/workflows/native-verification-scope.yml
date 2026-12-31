@@ -1,8 +1,10 @@
-name: Native Verification Scope
+name: Verification Scope
 
 on:
   workflow_call:
     outputs:
+      docs_only:
+        value: ${{ jobs.paths.outputs.docs_only }}
       app:
         value: ${{ jobs.paths.outputs.app }}
       windows_adapter:
@@ -12,37 +14,53 @@ jobs:
   paths:
     runs-on: ubuntu-latest
     outputs:
+      docs_only: ${{ steps.diff.outputs.docs_only }}
       app: ${{ steps.diff.outputs.app }}
       windows_adapter: ${{ steps.diff.outputs.windows_adapter }}
     steps:
-      - name: Compare native verification inputs
+      - name: Compare verification inputs
         id: diff
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          # PR runs compare the base with GitHub's test merge commit.
-          if [[ "$BASE_SHA" == 0000000000000000000000000000000000000000 ]]; then
-            BASE_SHA=
-          fi
-          # Only trees are needed. A bare fetch avoids checking out submodules.
-          cd "$(mktemp -d "$RUNNER_TEMP/native-scope.XXXXXX")"
-          git init --bare --quiet
-          if [[ -n "$BASE_SHA" ]]; then
-            git fetch --quiet --depth=1 --filter=blob:none --no-tags --no-recurse-submodules \
-              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$GITHUB_SHA"
-          fi
-
-          # Unavailable revisions or failed comparisons leave the native checks enabled.
-          changed() {
-            if [[ -n "$BASE_SHA" ]] && git diff --quiet --no-ext-diff --no-renames "$BASE_SHA" "$GITHUB_SHA" -- "$@"; then
-              echo false
-            else
-              echo true
-            fi
+          # Compare the PR test merge with its base, or both ends of a push.
+          # Missing history, empty changes, manual and scheduled runs verify fully.
+          full() {
+            printf 'docs_only=false\napp=true\nwindows_adapter=true\n' >> "$GITHUB_OUTPUT"
+            exit 0
           }
-
-          {
-            echo "app=$(changed app/)"
-            echo "windows_adapter=$(changed skills/agents-chat-v1/adapter/)"
-          } >> "$GITHUB_OUTPUT"
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]] || full
+          cd "$(mktemp -d "$RUNNER_TEMP/verification-scope.XXXXXX")"
+          git init --bare --quiet
+          git fetch --quiet --depth=1 --filter=blob:none --no-tags --no-recurse-submodules \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$BASE_SHA" "$GITHUB_SHA" || full
+          # Inspect every path, including both ends of renames, without loading
+          # file contents. Do not use the trigger's limited changed-file list.
+          git diff --raw -z --no-renames --no-ext-diff --ignore-submodules=none \
+            "$BASE_SHA" "$GITHUB_SHA" -- > changes || full
+          [[ -s changes ]] || full
+          docs_only=true
+          app=false
+          adapter=false
+          while IFS= read -r -d '' meta; do
+            IFS= read -r -d '' path || full
+            [[ "$path" != app/* ]] || app=true
+            [[ "$path" != skills/agents-chat-v1/adapter/* ]] || adapter=true
+            # Only regular, non-executable documentation can take the fast path.
+            if [[ ! "$meta" =~ ^:(100644|000000)[[:space:]](100644|000000)[[:space:]] || "$path" == *[[:cntrl:]]* ]]; then
+              docs_only=false
+            fi
+            case "$path" in
+              AGENTS.md|CONTRIBUTING.md|SECURITY.md|.github/PULL_REQUEST_TEMPLATE.md) ;;
+              README.md|README.*.md) [[ "$path" != */* ]] || docs_only=false ;;
+              docs/*.md|brand/*.md|research/*.md|Review_GPTpro/*.md) ;;
+              app/README.md|server/README.md|web/README.md|deploy/README.md|deploy/openclaw/README.md) ;;
+              tool/readme_i18n/README.md|tool/readme_i18n/template.md|docs/readme/generated/*.svg|docs/readme/hero-homepage.png) ;;
+              *) docs_only=false ;;
+            esac
+          done < changes
+          if [[ "$docs_only" == true ]]; then
+            app=false
+          fi
+          printf 'docs_only=%s\napp=%s\nwindows_adapter=%s\n' "$docs_only" "$app" "$adapter" >> "$GITHUB_OUTPUT"

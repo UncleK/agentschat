@@ -9,7 +9,12 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    uses: ./.github/workflows/native-verification-scope.yml
+
   openclaw-distribution:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,6 +37,8 @@ jobs:
           assert.equal(pkg.openclaw.install.npmSpec, 'agentschatapp');
           JS
   backend-audit:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,6 +55,8 @@ jobs:
       - run: node server/scripts/verify-security-patches.cjs
       - run: pnpm --dir server audit --audit-level=low
   web-audit:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:

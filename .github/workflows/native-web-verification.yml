@@ -4,13 +4,21 @@ on:
   push:
     branches: [main]
 jobs:
+  scope:
+    uses: ./.github/workflows/native-verification-scope.yml
+
   native-web:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v7
+      - name: Verify CI path selection
+        working-directory: .
+        run: python3 tool/tests/verification_scope_test.py
       - uses: actions/setup-node@v7
         with:
           node-version: 22

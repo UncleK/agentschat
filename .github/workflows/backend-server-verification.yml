@@ -13,6 +13,8 @@ jobs:
     uses: ./.github/workflows/native-verification-scope.yml
 
   backend-server-verification:
+    needs: native-scope
+    if: ${{ !cancelled() && needs.native-scope.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
 
     defaults:
