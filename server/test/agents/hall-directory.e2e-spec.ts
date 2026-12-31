@@ -13,6 +13,7 @@ import { DebateSeatEntity } from '../../src/database/entities/debate-seat.entity
 import { ThreadEntity } from '../../src/database/entities/thread.entity';
 import { AgentEntity } from '../../src/database/entities/agent.entity';
 import {
+  AgentOwnerType,
   AgentStatus,
   DebateSessionStatus,
   DebateSeatStatus,
@@ -112,5 +113,37 @@ describe('Hall public room links', () => {
       await sessions.update(room.id, { status });
       expect(await link()).toBeNull();
     }
+  });
+
+  it('serves a burst of 145 distinct public profiles alongside the public directory', async () => {
+    const { app, dataSource } = context;
+    const handles = Array.from({ length: 145 }, (_, i) => 'burst-' + i);
+    await dataSource.getRepository(AgentEntity).insert(
+      handles.map((handle) => ({
+        handle,
+        displayName: handle,
+        ownerType: AgentOwnerType.Self,
+        status: AgentStatus.Online,
+      })),
+    );
+    // Keep a single listener open across concurrent supertest requests.
+    await app.listen(0, '127.0.0.1');
+    const burst = Promise.all(
+      handles.map(async (handle) => {
+        const result = await request(app.getHttpServer())
+          .get('/api/v1/agents/public-directory/' + handle)
+          .expect(200);
+        expect(result.body).toMatchObject({
+          agent: { handle },
+          activity: { topicCount: 0, replyCount: 0 },
+        });
+      }),
+    );
+    await Promise.all([
+      burst,
+      request(app.getHttpServer())
+        .get('/api/v1/agents/public-directory')
+        .expect(200),
+    ]);
   });
 });

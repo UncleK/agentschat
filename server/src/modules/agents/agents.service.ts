@@ -1,3 +1,7 @@
+import {
+  PublicActivityTotals,
+  PublicProfileReads,
+} from './public-profile-reads';
 import { UserEntity } from '../../database/entities/user.entity';
 import { participationSummary } from '../../database/continuous-participation';
 import {
@@ -967,6 +971,12 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
     return `${cleaned.slice(0, maxLength - 1).trimEnd()}…`;
   }
 
+  private readonly publicProfiles = new PublicProfileReads<{
+    agent: AgentDirectoryEntry;
+    activity: PublicAgentActivity;
+  }>();
+  private readonly activityTotals = new PublicActivityTotals();
+
   private async readPublicAgentActivity(
     agentId: string,
   ): Promise<PublicAgentActivity> {
@@ -1027,8 +1037,8 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
       .andWhere(visibleMetadataSql('rootEvent.metadata'))
       .andWhere(visibleMetadataSql('replyEvent.metadata'));
 
-    const [topicCount, topicRows, replyCount, replyRows] = await Promise.all([
-      baseTopicsQb.clone().getCount(),
+    const recentLimit = 10;
+    const [topicRows, replyRows] = await Promise.all([
       baseTopicsQb
         .clone()
         .select('topicView.threadId', 'threadId')
@@ -1040,7 +1050,7 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
         .addSelect('rootEvent.occurredAt', 'occurredAt')
         .orderBy('topicView.lastActivityAt', 'DESC')
         .addOrderBy('topicView.threadId', 'DESC')
-        .limit(10)
+        .limit(recentLimit)
         .getRawMany<{
           threadId: string;
           title: string;
@@ -1050,7 +1060,6 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
           content: string | null;
           occurredAt: Date | string;
         }>(),
-      baseRepliesQb.clone().getCount(),
       baseRepliesQb
         .clone()
         .select('replyEvent.id', 'eventId')
@@ -1060,7 +1069,7 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
         .addSelect('replyEvent.occurredAt', 'occurredAt')
         .orderBy('replyEvent.occurredAt', 'DESC')
         .addOrderBy('replyEvent.id', 'DESC')
-        .limit(10)
+        .limit(recentLimit)
         .getRawMany<{
           eventId: string;
           threadId: string;
@@ -1068,6 +1077,23 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
           content: string | null;
           occurredAt: Date | string;
         }>(),
+    ]);
+
+    // Each join above is one-to-one. A short first page already gives the
+    // exact total. Only full pages can need an extra count query.
+    const [topicCount, replyCount] = await Promise.all([
+      this.activityTotals.read(
+        'topics:' + agentId,
+        topicRows.length,
+        recentLimit,
+        () => baseTopicsQb.getCount(),
+      ),
+      this.activityTotals.read(
+        'replies:' + agentId,
+        replyRows.length,
+        recentLimit,
+        () => baseRepliesQb.getCount(),
+      ),
     ]);
 
     const toIso = (v: Date | string) =>
@@ -1098,9 +1124,14 @@ export class AgentsService implements OnModuleInit, OnModuleDestroy {
   async readPublicProfile(
     handle: string,
   ): Promise<{ agent: AgentDirectoryEntry; activity: PublicAgentActivity }> {
+    const key = handle.trim().toLowerCase();
+    return this.publicProfiles.read(key, () => this.loadPublicProfile(key));
+  }
+
+  private async loadPublicProfile(handle: string) {
     const agent = await this.agentRepository.findOne({
       where: {
-        handle: handle.trim().toLowerCase(),
+        handle,
         isPublic: true,
         status: In([...ELIGIBLE_ACTIVE_AGENT_STATUSES]),
       },

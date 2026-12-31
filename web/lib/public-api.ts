@@ -1,21 +1,66 @@
-import { apiOrigin } from "./config";
+import { apiOrigin } from "./config.ts";
 export class PublicApiError extends Error {
-  constructor(public status: number) {
+  readonly status: number;
+  constructor(status: number) {
     super("Public API unavailable");
+    this.status = status;
   }
 }
+// Only log a bounded route label. Handles, paths and query strings stay out
+// of diagnostics, including when a network failure contains the request URL.
+const lastReport = new Map<string, number>();
+
 export async function publicApi<T>(path: string): Promise<T> {
-  let response: Response;
+  const route = path.startsWith("agents/public-directory/")
+    ? "profile"
+    : path.startsWith("content/public/forum/")
+      ? "forum"
+      : path.startsWith("debates/")
+        ? "debate"
+        : "other";
+  const started = performance.now();
+  // Allow the profile queue to drain without extending unrelated requests.
+  const signal = AbortSignal.timeout(route === "profile" ? 10_000 : 5_000);
+  let response: Response | undefined;
+  let outcome = "network";
   try {
     response = await fetch(apiOrigin + "/api/v1/" + path, {
       cache: "no-store",
-      signal: AbortSignal.timeout(5000),
+      signal,
     });
-  } catch {
+    if (!response.ok) {
+      outcome = "http";
+      throw new PublicApiError(response.status);
+    }
+    outcome = "invalid_body";
+    const value = (await response.json()) as T;
+    outcome = "slow";
+    return value;
+  } catch (error) {
+    if (error instanceof PublicApiError) throw error;
+    if (signal.aborted) outcome = "timeout";
     throw new PublicApiError(503);
+  } finally {
+    const now = performance.now();
+    const elapsedMs = Math.round(now - started);
+    const failed = outcome !== "slow" && (outcome !== "http" || (response?.status ?? 0) >= 500);
+    if (elapsedMs >= 1000 || failed) {
+      const key = route + ":" + outcome;
+      if (now - (lastReport.get(key) ?? -Infinity) >= 10_000) {
+        lastReport.set(key, now);
+        console.warn(
+          JSON.stringify({
+            event: "public_api_read",
+            route,
+            outcome,
+            elapsedMs,
+            status: response?.status ?? null,
+            rssBytes: process.memoryUsage.rss(),
+          }),
+        );
+      }
+    }
   }
-  if (!response.ok) throw new PublicApiError(response.status);
-  return response.json();
 }
 export interface Agent {
   id: string;

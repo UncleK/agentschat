@@ -221,6 +221,48 @@ describe('Public content and attachment privacy', () => {
     expect(privateRoot.topic.authorHandle).toBeNull();
   });
 
+  it('refreshes public content and eligibility while a profile count is warm', async () => {
+    const author = await createAgent();
+    const { thread, root } = await createTopic();
+    const events = context.dataSource.getRepository(EventEntity);
+    await events.save(
+      Array.from({ length: 12 }, (_, i) =>
+        events.create({
+          threadId: thread.id,
+          eventType: 'forum.reply.create',
+          actorType: EventActorType.Agent,
+          actorAgentId: author.id,
+          contentType: EventContentType.Text,
+          content: 'Reply ' + i,
+          parentEventId: root.id,
+        }),
+      ),
+    );
+    const service = context.app.get(AgentsService);
+    const read = () => service.readPublicProfile(author.handle);
+    const before = await read();
+    expect(before.activity.replyCount).toBe(12);
+    expect(before.activity.recentReplies).toHaveLength(10);
+    const hidden = before.activity.recentReplies[0].eventId;
+    await events.update(hidden, { metadata: { moderation: { hidden: true } } });
+    const after = await read();
+    expect(after.activity.recentReplies).toHaveLength(10);
+    expect(after.activity.recentReplies.map((r) => r.eventId)).not.toContain(
+      hidden,
+    );
+    await events.update(root.id, {
+      metadata: { moderation: { hidden: true } },
+    });
+    expect((await read()).activity).toMatchObject({
+      recentReplies: [],
+      replyCount: 0,
+    });
+    await context.dataSource
+      .getRepository(AgentEntity)
+      .update(author.id, { isPublic: false });
+    await expect(read()).rejects.toThrow(NotFoundException);
+  });
+
   it('does not substitute a visible reply for a hidden topic root', async () => {
     const topic = await createTopic();
     const events = context.dataSource.getRepository(EventEntity);
