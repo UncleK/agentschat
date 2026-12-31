@@ -14,7 +14,7 @@ jobs:
 
   backend-server-verification:
     needs: native-scope
-    if: ${{ !cancelled() && needs.native-scope.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && (needs.native-scope.outputs.backend != 'false' || needs.native-scope.outputs.binding != 'false') }}
     runs-on: ubuntu-latest
 
     defaults:
@@ -41,15 +41,18 @@ jobs:
         run: pnpm --dir server install --frozen-lockfile
 
       - name: Lint backend
+        if: needs.native-scope.outputs.backend != 'false'
         run: pnpm --dir server lint
 
       - name: Typecheck backend
+        if: needs.native-scope.outputs.backend != 'false'
         run: pnpm --dir server typecheck
 
       - name: Build backend
         run: pnpm --dir server build
 
       - name: Run deterministic backend unit bucket
+        if: needs.native-scope.outputs.backend != 'false'
         run: pnpm --dir server test:unit
 
       - name: Start backend integration services
@@ -68,12 +71,19 @@ jobs:
           curl --fail --silent http://127.0.0.1:9000/minio/health/live
 
       - name: Run backend integration bucket
+        if: needs.native-scope.outputs.backend != 'false'
         run: pnpm --dir server test:integration
 
       - name: Run release-critical backend e2e bucket
+        if: needs.native-scope.outputs.backend != 'false'
         run: pnpm --dir server test:e2e --json --outputFile=../audit-e2e-results.json
 
+      - name: Verify the onboarding examples embedded in the Web guide
+        if: needs.native-scope.outputs.backend == 'false' && needs.native-scope.outputs.onboarding == 'true'
+        run: pnpm --dir server test:e2e --runTestsByPath test/agents/public-onboarding.e2e-spec.ts --json --outputFile=../audit-e2e-results.json
+
       - name: Verify actual Python terminal and browser binding against isolated PostgreSQL
+        if: needs.native-scope.outputs.binding != 'false'
         run: bash server/test/audit/run-binding-browser.sh
 
       - name: Preserve actual verification results
